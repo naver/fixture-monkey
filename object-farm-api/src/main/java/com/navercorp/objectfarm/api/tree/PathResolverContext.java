@@ -30,6 +30,7 @@ import com.navercorp.objectfarm.api.node.ContainerSizeResolver;
 import com.navercorp.objectfarm.api.node.GenericTypeResolver;
 import com.navercorp.objectfarm.api.node.InterfaceResolver;
 import com.navercorp.objectfarm.api.node.JvmNode;
+import com.navercorp.objectfarm.api.node.SeedScope;
 import com.navercorp.objectfarm.api.nodecandidate.JvmNodeCandidate;
 
 /**
@@ -79,6 +80,7 @@ public final class PathResolverContext {
 		ResolutionListener.noOp(),
 		null,
 		null,
+		null,
 		null
 	);
 
@@ -104,6 +106,8 @@ public final class PathResolverContext {
 
 	private final @Nullable AncestorAwareResolver<ContainerSizeResolver> ancestorAwareContainerSizeResolver;
 
+	private final @Nullable SeedScope sampleScope;
+
 	private PathResolverContext(
 		List<PathResolver<ContainerSizeResolver>> containerSizeResolvers,
 		List<PathResolver<InterfaceResolver>> interfaceResolvers,
@@ -111,7 +115,8 @@ public final class PathResolverContext {
 		ResolutionListener resolutionListener,
 		@Nullable ContainerSizeResolver defaultContainerSizeResolver,
 		@Nullable AncestorAwareResolver<List<JvmNodeCandidate>> ancestorAwareChildCandidateResolver,
-		@Nullable AncestorAwareResolver<ContainerSizeResolver> ancestorAwareContainerSizeResolver
+		@Nullable AncestorAwareResolver<ContainerSizeResolver> ancestorAwareContainerSizeResolver,
+		@Nullable SeedScope sampleScope
 	) {
 		this.containerSizeResolvers = containerSizeResolvers;
 		this.interfaceResolverIndex = new PathResolverIndex<>(interfaceResolvers);
@@ -120,6 +125,7 @@ public final class PathResolverContext {
 		this.defaultContainerSizeResolver = defaultContainerSizeResolver;
 		this.ancestorAwareChildCandidateResolver = ancestorAwareChildCandidateResolver;
 		this.ancestorAwareContainerSizeResolver = ancestorAwareContainerSizeResolver;
+		this.sampleScope = sampleScope;
 	}
 
 	/**
@@ -250,6 +256,17 @@ public final class PathResolverContext {
 	}
 
 	/**
+	 * Returns the seed scope of the sample the tree is built for; a node's decisions are drawn from the scope
+	 * nested in it along the node's path.
+	 *
+	 * @return the sample's seed scope, or null to draw decisions without one
+	 */
+	@Nullable
+	public SeedScope getSampleScope() {
+		return sampleScope;
+	}
+
+	/**
 	 * Returns the resolution listener for tracking resolution decisions.
 	 *
 	 * @return the resolution listener (never null)
@@ -296,6 +313,7 @@ public final class PathResolverContext {
 		private ContainerSizeResolver defaultContainerSizeResolver;
 		private AncestorAwareResolver<List<JvmNodeCandidate>> ancestorAwareChildCandidateResolver;
 		private AncestorAwareResolver<ContainerSizeResolver> ancestorAwareContainerSizeResolver;
+		private SeedScope sampleScope;
 
 		private Builder() {
 		}
@@ -432,6 +450,17 @@ public final class PathResolverContext {
 			return this;
 		}
 
+		/**
+		 * Sets the seed scope of the sample the tree is built for.
+		 *
+		 * @param sampleScope the sample's seed scope
+		 * @return this builder
+		 */
+		public Builder sampleScope(SeedScope sampleScope) {
+			this.sampleScope = sampleScope;
+			return this;
+		}
+
 
 		/**
 		 * Builds the PathResolverContext.
@@ -445,7 +474,8 @@ public final class PathResolverContext {
 				&& resolutionListener == ResolutionListener.noOp()
 				&& defaultContainerSizeResolver == null
 				&& ancestorAwareChildCandidateResolver == null
-				&& ancestorAwareContainerSizeResolver == null) {
+				&& ancestorAwareContainerSizeResolver == null
+				&& sampleScope == null) {
 				return EMPTY;
 			}
 			return new PathResolverContext(
@@ -455,7 +485,8 @@ public final class PathResolverContext {
 				resolutionListener,
 				defaultContainerSizeResolver,
 				ancestorAwareChildCandidateResolver,
-				ancestorAwareContainerSizeResolver
+				ancestorAwareContainerSizeResolver,
+				sampleScope
 			);
 		}
 	}

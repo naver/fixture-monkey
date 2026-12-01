@@ -36,6 +36,7 @@ import com.navercorp.objectfarm.api.expression.PathExpression;
 import com.navercorp.objectfarm.api.node.ContainerSizeResolver;
 import com.navercorp.objectfarm.api.node.GenericTypeResolver;
 import com.navercorp.objectfarm.api.node.InterfaceResolver;
+import com.navercorp.objectfarm.api.node.SeedScope;
 import com.navercorp.objectfarm.api.nodecandidate.JvmNodeCandidate;
 import com.navercorp.objectfarm.api.tree.AncestorAwareResolver;
 import com.navercorp.objectfarm.api.tree.PathResolver;
@@ -63,10 +64,12 @@ final class PathResolverContextFactory {
 		ResolutionListener resolutionListener,
 		boolean isFixed,
 		@Nullable FixtureMonkeyOptions options,
-		@Nullable AncestorAwareResolver<List<JvmNodeCandidate>> ancestorAwareChildCandidateResolver
+		@Nullable AncestorAwareResolver<List<JvmNodeCandidate>> ancestorAwareChildCandidateResolver,
+		SeedScope sampleScope
 	) {
 		PathResolverContext.Builder builder = PathResolverContext.builder()
-			.resolutionListener(resolutionListener);
+			.resolutionListener(resolutionListener)
+			.sampleScope(sampleScope);
 		if (ancestorAwareChildCandidateResolver != null) {
 			builder.ancestorAwareChildCandidateResolver(ancestorAwareChildCandidateResolver);
 		}

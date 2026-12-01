@@ -19,15 +19,18 @@
 package com.navercorp.fixturemonkey.api.random;
 
 import java.util.Random;
+import java.util.concurrent.atomic.AtomicLong;
 
 import org.apiguardian.api.API;
 import org.apiguardian.api.API.Status;
+import org.jspecify.annotations.Nullable;
 
 import net.jqwik.engine.SourceOfRandomness;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 
 import com.navercorp.fixturemonkey.api.engine.EngineUtils;
+import com.navercorp.objectfarm.api.node.SeedScope;
 
 /**
  * Reference jqwik SourceOfRandomness
@@ -35,15 +38,8 @@ import com.navercorp.fixturemonkey.api.engine.EngineUtils;
 @API(since = "0.4.0", status = Status.INTERNAL)
 @SuppressFBWarnings("DMI_RANDOM_USED_ONLY_ONCE")
 public abstract class Randoms {
-	@SuppressWarnings("type.argument")
-	private static final ThreadLocal<Random> CURRENT;
-	@SuppressWarnings("type.argument")
-	private static final ThreadLocal<Long> SEED;
-
-	static {
-		SEED = ThreadLocal.withInitial(System::nanoTime);
-		CURRENT = ThreadLocal.withInitial(() -> Randoms.newGlobalSeed(SEED.get()));
-	}
+	private static final AtomicLong LAST_SEED_ID = new AtomicLong();
+	private static final ThreadLocal<@Nullable ThreadSeed> THREAD_SEED = new ThreadLocal<>();
 
 	/**
 	 * It is deprecated. Do not use this method.
@@ -52,17 +48,21 @@ public abstract class Randoms {
 	@Deprecated
 	public static Random create(String seed) {
 		setSeed(Long.parseLong(seed));
-		return CURRENT.get();
+		return currentThreadSeed().random();
 	}
 
 	/**
-	 * sets the initialized seed value.
-	 * If the seed has been initialized, it will no longer be changed.
+	 * Sets the seed this thread draws from.
+	 * Once this thread has drawn from its seed, or a seed has been applied by {@link #newGlobalSeed(long)},
+	 * the seed is no longer changed.
 	 *
 	 * @param seed the seed value
 	 */
 	public static void setSeed(long seed) {
-		SEED.set(seed);
+		ThreadSeed threadSeed = THREAD_SEED.get();
+		if (threadSeed == null || !threadSeed.isInUse()) {
+			THREAD_SEED.set(new ThreadSeed(seed, null));
+		}
 	}
 
 	/**
@@ -77,7 +77,7 @@ public abstract class Randoms {
 		if (SeedClaim.isActive()) {
 			return;
 		}
-		initializeGlobalSeed(seed);
+		applySeed(seed);
 	}
 
 	/**
@@ -90,45 +90,89 @@ public abstract class Randoms {
 	 * @return a new random instance
 	 */
 	public static Random newGlobalSeed(long seed) {
-		initializeGlobalSeed(seed);
-		return CURRENT.get();
+		return applySeed(seed).random();
 	}
 
+	/**
+	 * Returns the random to draw from now: the random of the seed scope running on this thread, so what is drawn
+	 * depends only on where it is drawn in the sample, or the global seeded random outside any scope.
+	 *
+	 * @return the random to draw from
+	 */
 	public static Random current() {
+		Random scoped = SeedScope.currentRandom();
+		return scoped != null ? scoped : global();
+	}
+
+	private static Random global() {
 		return EngineUtils.useJqwikEngine()
 			? SourceOfRandomness.current()
-			: CURRENT.get();
+			: currentThreadSeed().random();
 	}
 
 	public static long currentSeed() {
-		return SEED.get();
+		return currentThreadSeed().seed;
+	}
+
+	/**
+	 * Returns the id of the seed this thread draws from.
+	 * A seed gets a new id whenever it is set, even to the same value, and no two seeds share an id, even on
+	 * different threads.
+	 *
+	 * @return the id of the current seed
+	 */
+	public static long currentSeedId() {
+		return currentThreadSeed().id;
 	}
 
 	public static int nextInt(int bound) {
 		return current().nextInt(bound);
 	}
 
-	/**
-	 * Creates a new random instance with the given seed. It is not thread safe.
-	 * It is generally recommended to use {@link #setSeed(long)} instead.
-	 * It affects the global seed value across multiple FixtureMonkey instances.
-	 *
-	 * @param seed the seed value
-	 */
-	private static void initializeGlobalSeed(long seed) {
-		try {
-			Random random = newRandom(seed);
-			CURRENT.set(random);
-			SEED.set(seed);
-		} catch (NumberFormatException nfe) {
-			throw new IllegalArgumentException(String.format("[%s] is not a valid random seed.", seed));
+	private static ThreadSeed applySeed(long seed) {
+		ThreadSeed threadSeed = new ThreadSeed(seed, newRandom(seed));
+		THREAD_SEED.set(threadSeed);
+		return threadSeed;
+	}
+
+	private static ThreadSeed currentThreadSeed() {
+		ThreadSeed threadSeed = THREAD_SEED.get();
+		if (threadSeed == null) {
+			threadSeed = new ThreadSeed(System.nanoTime(), null);
+			THREAD_SEED.set(threadSeed);
 		}
+		return threadSeed;
 	}
 
 	private static Random newRandom(final long seed) {
 		return EngineUtils.useJqwikEngine()
 			? SourceOfRandomness.create(String.valueOf(seed))
 			: new XorShiftRandom(seed);
+	}
+
+	private static final class ThreadSeed {
+		private final long seed;
+		private final long id;
+		private @Nullable Random random;
+
+		private ThreadSeed(long seed, @Nullable Random random) {
+			this.seed = seed;
+			this.id = LAST_SEED_ID.incrementAndGet();
+			this.random = random;
+		}
+
+		private boolean isInUse() {
+			return random != null;
+		}
+
+		private Random random() {
+			Random random = this.random;
+			if (random == null) {
+				random = newRandom(seed);
+				this.random = random;
+			}
+			return random;
+		}
 	}
 
 	/**

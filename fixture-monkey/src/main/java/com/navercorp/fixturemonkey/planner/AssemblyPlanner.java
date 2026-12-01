@@ -23,7 +23,6 @@ import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
@@ -63,6 +62,7 @@ import com.navercorp.objectfarm.api.node.JvmNodeContext;
 import com.navercorp.objectfarm.api.node.JvmNodePromoter;
 import com.navercorp.objectfarm.api.node.LeafTypeResolver;
 import com.navercorp.objectfarm.api.node.NodeCustomizer;
+import com.navercorp.objectfarm.api.node.SeedScope;
 import com.navercorp.objectfarm.api.node.SeedState;
 import com.navercorp.objectfarm.api.nodecandidate.FirstMatchNodeCandidateGenerator;
 import com.navercorp.objectfarm.api.nodecandidate.JvmNodeCandidate;
@@ -101,10 +101,7 @@ public final class AssemblyPlanner implements LeafTypeRegistry {
 	private static final ContainerDetector CONTAINER_DETECTOR = ContainerDetector.standard();
 
 	private final SeedState seedState;
-	// Tracks the global Random instance used for the most recent plan() call.
-	// When Randoms.newGlobalSeed() creates a new instance (e.g. via @Seed), reference inequality
-	// triggers a SeedState reset so seeded reruns produce deterministic container sizes.
-	private @Nullable Random lastSeenRandom;
+	private long lastSeenSeedId = -1;
 
 	// Performance optimization cache for (JvmNodeContext, JvmNodeCandidateTree) — keyed by (type, options identity).
 	// NOTE: AssemblyPlan/JvmNodeTree are NOT cached because container sizes must vary on each call.
@@ -179,19 +176,29 @@ public final class AssemblyPlanner implements LeafTypeRegistry {
 		ScopeSet scopeSet,
 		boolean fixed,
 		@Nullable FixtureMonkeyOptions options,
-		@Nullable TraceContext traceContext
+		@Nullable TraceContext traceContext,
+		SeedScope sampleScope
 	) {
 		ResolutionListener resolutionListener = TraceContextResolutionListener.of(traceContext);
 
-		resetSeedStateIfRandomChanged();
-		return buildAssemblyPlan(rootType, scopeSet, fixed, options, resolutionListener);
+		return buildAssemblyPlan(rootType, scopeSet, fixed, options, resolutionListener, sampleScope);
 	}
 
-	private synchronized void resetSeedStateIfRandomChanged() {
-		Random current = Randoms.current();
-		if (current != lastSeenRandom) {
+	/**
+	 * Returns the seed scope of a new builder, the next scope of this planner's seed.
+	 *
+	 * @return the new builder's seed scope
+	 */
+	public SeedScope newBuilderScope() {
+		resetSeedStateIfSeedChanged();
+		return seedState.nextScope();
+	}
+
+	private synchronized void resetSeedStateIfSeedChanged() {
+		long seedId = Randoms.currentSeedId();
+		if (seedId != lastSeenSeedId) {
 			seedState.reset(Randoms.currentSeed());
-			lastSeenRandom = current;
+			lastSeenSeedId = seedId;
 		}
 	}
 
@@ -200,7 +207,8 @@ public final class AssemblyPlanner implements LeafTypeRegistry {
 		ScopeSet scopeSet,
 		boolean fixed,
 		@Nullable FixtureMonkeyOptions options,
-		ResolutionListener resolutionListener
+		ResolutionListener resolutionListener,
+		SeedScope sampleScope
 	) {
 
 		@SuppressWarnings({"argument", "methodref.return", "return"})
@@ -237,7 +245,8 @@ public final class AssemblyPlanner implements LeafTypeRegistry {
 			resolutionListener,
 			fixed,
 			options,
-			definedScopeInstantiatorChildCandidateResolver(scopeSet, resolvedRootType, options)
+			definedScopeInstantiatorChildCandidateResolver(scopeSet, resolvedRootType, options),
+			sampleScope
 		);
 
 		ExpansionContext expansionContext = null;
