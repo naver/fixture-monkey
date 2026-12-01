@@ -50,16 +50,12 @@ public final class JavaArrayElementNodeGenerator implements JvmContainerNodeGene
 	}
 
 	@Override
-	public List<JvmNodeCandidate> generateContainerElements(JvmNode containerNode, JvmNodeContext context) {
-		return generateContainerElements(containerNode, context, context.getContainerSizeResolver());
-	}
-
-	@Override
 	@SuppressWarnings("argument")
 	public List<JvmNodeCandidate> generateContainerElements(
 		JvmNode containerNode,
 		JvmNodeContext context,
-		ContainerSizeResolver sizeResolver
+		ContainerSizeResolver sizeResolver,
+		SeedScope scope
 	) {
 		JvmType containerType = containerNode.getConcreteType();
 		Class<?> componentType = Objects.requireNonNull(containerType.getRawType().getComponentType());
@@ -72,7 +68,7 @@ public final class JavaArrayElementNodeGenerator implements JvmContainerNodeGene
 			containerType.getAnnotations()
 		);
 
-		int arraySize = sizeResolver.resolveContainerSize(containerType);
+		int arraySize = sizeResolver.resolveContainerSize(containerType, scope);
 
 		List<JvmNodeCandidate> elementCandidates = new ArrayList<>();
 		for (int i = 0; i < arraySize; i++) {

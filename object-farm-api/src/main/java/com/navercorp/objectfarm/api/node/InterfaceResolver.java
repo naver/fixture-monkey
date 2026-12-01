@@ -31,12 +31,13 @@ import com.navercorp.objectfarm.api.type.JvmType;
  * This resolver is used to determine which concrete type should be used when generating
  * nodes for an interface type.
  * <p>
- * For deterministic resolution when multiple implementations are available,
- * implementations should store a seed in their constructor and use it internally.
+ * For deterministic resolution when multiple implementations are available, draw from the scope given to
+ * {@link #resolve(JvmType, SeedScope)}, so the choice depends only on where the node sits in the sample. A resolver
+ * that draws nothing ignores the scope.
  * <p>
  * Example implementations:
  * <pre>
- * InterfaceResolver resolver = interfaceType -&gt; {
+ * InterfaceResolver resolver = (interfaceType, scope) -&gt; {
  *     if (interfaceType.getRawType() == List.class) {
  *         return JvmTypes.of(ArrayList.class, interfaceType.getTypeVariables());
  *     }
@@ -50,26 +51,32 @@ import com.navercorp.objectfarm.api.type.JvmType;
 @FunctionalInterface
 public interface InterfaceResolver extends NodeCustomizer {
 	/**
-	 * Resolves an interface type to its concrete implementation type.
+	 * Resolves an interface type to its concrete implementation type, drawing any randomness from the scope of the
+	 * node being resolved, so the same node in the same sample resolves the same way however the tree was built.
 	 *
 	 * @param interfaceType the interface type to resolve
+	 * @param scope         the seed scope of the node
 	 * @return the concrete implementation type to use for node generation, or null if not resolvable
 	 */
 	@Nullable
-	JvmType resolve(JvmType interfaceType);
-
+	JvmType resolve(JvmType interfaceType, SeedScope scope);
 
 	/**
-	 * Resolves an interface type to all possible concrete implementation types.
+	 * Lists the concrete types {@link #resolve(JvmType, SeedScope)} can choose from for an interface type, without
+	 * choosing one, drawing any randomness from the given scope.
 	 * <p>
-	 * This method is used during pre-building to cache all possible implementation subtrees,
+	 * The list is not necessarily every implementation: by default it holds what {@code resolve} returns, and a
+	 * resolver that picks an implementation at random may list only the one it picked.
+	 * <p>
+	 * This method is used during pre-building to cache the subtrees of the candidates,
 	 * enabling per-sample selection of implementations during assembly.
 	 *
-	 * @param interfaceType the interface type to resolve
-	 * @return list of all candidate concrete types, or empty list if not resolvable
+	 * @param interfaceType the interface type to list the candidates of
+	 * @param scope         the seed scope to draw from
+	 * @return the candidate concrete types, or an empty list if there are none
 	 */
-	default List<JvmType> resolveAll(JvmType interfaceType) {
-		JvmType resolved = resolve(interfaceType);
+	default List<JvmType> listCandidates(JvmType interfaceType, SeedScope scope) {
+		JvmType resolved = resolve(interfaceType, scope);
 		return resolved != null ? Collections.singletonList(resolved) : Collections.emptyList();
 	}
 }

@@ -57,20 +57,16 @@ public final class JavaLinearContainerElementNodeGenerator implements JvmContain
 	}
 
 	@Override
-	public List<JvmNodeCandidate> generateContainerElements(JvmNode containerNode, JvmNodeContext context) {
-		return generateContainerElements(containerNode, context, context.getContainerSizeResolver());
-	}
-
-	@Override
 	public List<JvmNodeCandidate> generateContainerElements(
 		JvmNode containerNode,
 		JvmNodeContext context,
-		ContainerSizeResolver sizeResolver
+		ContainerSizeResolver sizeResolver,
+		SeedScope scope
 	) {
 		JvmType containerType = containerNode.getConcreteType();
 		JvmType elementType = containerType.getTypeVariables().get(0);
 
-		int containerSize = sizeResolver.resolveContainerSize(containerType);
+		int containerSize = sizeResolver.resolveContainerSize(containerType, scope);
 
 		List<JvmNodeCandidate> elementCandidates = new ArrayList<>();
 		for (int i = 0; i < containerSize; i++) {

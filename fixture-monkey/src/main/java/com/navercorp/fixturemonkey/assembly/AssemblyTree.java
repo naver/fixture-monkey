@@ -29,8 +29,10 @@ import java.util.Set;
 
 import org.jspecify.annotations.Nullable;
 
+import com.navercorp.fixturemonkey.seed.SeedPurpose;
 import com.navercorp.objectfarm.api.expression.PathExpression;
 import com.navercorp.objectfarm.api.node.JvmNode;
+import com.navercorp.objectfarm.api.node.SeedScope;
 import com.navercorp.objectfarm.api.tree.JvmNodeTree;
 
 /**
@@ -43,9 +45,28 @@ final class AssemblyTree {
 	private final Map<JvmNode, List<JvmNode>> resizedChildrenByNode = new IdentityHashMap<>();
 	private final Map<JvmNode, JvmNodeTree> concreteTreeByNode = new IdentityHashMap<>();
 	private final Map<String, JvmNode> nodeByPath = new HashMap<>();
+	private final SeedScope sampleScope;
+	private final Map<String, SeedScope> scopeByPath = new HashMap<>();
+	private final Map<String, Integer> generationsByPath = new HashMap<>();
+	private final Map<String, Integer> introspectionsByPath = new HashMap<>();
 
-	AssemblyTree(JvmNodeTree plannedTree) {
+	AssemblyTree(JvmNodeTree plannedTree, SeedScope sampleScope) {
 		this.plannedTree = plannedTree;
+		this.sampleScope = sampleScope;
+	}
+
+	SeedScope scopeAt(PathExpression path) {
+		int depth = path.depth();
+		if (depth == 0) {
+			return sampleScope;
+		}
+		String key = path.toExpression();
+		SeedScope scope = scopeByPath.get(key);
+		if (scope == null) {
+			scope = scopeAt(path.truncateTo(depth - 1)).nested(path.getSegment(depth - 1));
+			scopeByPath.put(key, scope);
+		}
+		return scope;
 	}
 
 	JvmNode getRootNode() {
@@ -124,6 +145,14 @@ final class AssemblyTree {
 		return nodes;
 	}
 
+	SeedScope nextValueScope(PathExpression path) {
+		return SeedPurpose.VALUE.scopeIn(scopeAt(path)).nested(nextCount(generationsByPath, path));
+	}
+
+	SeedScope nextIntrospectionScope(PathExpression path) {
+		return SeedPurpose.VALUE.introspectionScopeIn(scopeAt(path)).nested(nextCount(introspectionsByPath, path));
+	}
+
 	void placeNode(PathExpression path, JvmNode node) {
 		nodeByPath.put(path.toExpression(), node);
 	}
@@ -136,5 +165,13 @@ final class AssemblyTree {
 		for (JvmNode treeNode : concreteTree.getAllNodes()) {
 			concreteTreeByNode.put(treeNode, concreteTree);
 		}
+	}
+
+	private static int nextCount(Map<String, Integer> countsByPath, PathExpression path) {
+		String key = path.toExpression();
+		Integer counted = countsByPath.get(key);
+		int count = counted != null ? counted : 0;
+		countsByPath.put(key, count + 1);
+		return count;
 	}
 }

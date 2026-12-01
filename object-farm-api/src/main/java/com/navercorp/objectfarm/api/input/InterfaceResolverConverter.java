@@ -64,7 +64,7 @@ public final class InterfaceResolverConverter {
 	) {
 		PathExpression pattern = PathExpression.of(pathExpression);
 
-		InterfaceResolver interfaceResolver = interfaceType -> {
+		InterfaceResolver interfaceResolver = (interfaceType, scope) -> {
 			if (!interfaceType.getRawType().isAssignableFrom(concreteType)) {
 				return null;
 			}
@@ -102,7 +102,7 @@ public final class InterfaceResolverConverter {
 	) {
 		PathExpression pattern = PathExpression.of(pathExpression);
 
-		InterfaceResolver interfaceResolver = interfaceType -> {
+		InterfaceResolver interfaceResolver = (interfaceType, scope) -> {
 			if (interfaceType.getRawType().isAssignableFrom(resolvedType.getRawType())) {
 				return resolvedType;
 			}

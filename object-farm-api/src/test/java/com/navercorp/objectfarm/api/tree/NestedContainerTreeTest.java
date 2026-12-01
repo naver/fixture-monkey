@@ -86,7 +86,7 @@ class NestedContainerTreeTest {
 	}
 
 	private JavaNodeContext createContext() {
-		ContainerSizeResolver sizeResolver = containerType -> 1;
+		ContainerSizeResolver sizeResolver = (containerType, scope) -> 1;
 
 		List<JvmNodePromoter> promoters = java.util.Arrays.asList(
 			new JavaMapNodePromoter(),

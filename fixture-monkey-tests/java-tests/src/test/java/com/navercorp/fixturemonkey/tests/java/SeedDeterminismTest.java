@@ -23,12 +23,16 @@ import static org.assertj.core.api.BDDAssertions.then;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 import org.junit.jupiter.api.Test;
+
+import net.jqwik.api.Arbitraries;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.MapperFeature;
@@ -42,6 +46,7 @@ import com.navercorp.fixturemonkey.ArbitraryBuilder;
 import com.navercorp.fixturemonkey.FixtureMonkey;
 import com.navercorp.fixturemonkey.api.arbitrary.CombinableArbitrary;
 import com.navercorp.fixturemonkey.api.generator.ArbitraryContainerInfo;
+import com.navercorp.fixturemonkey.api.generator.ArbitraryGenerator;
 import com.navercorp.fixturemonkey.api.generator.ContainerProperty;
 import com.navercorp.fixturemonkey.api.generator.ContainerPropertyGenerator;
 import com.navercorp.fixturemonkey.api.introspector.ArbitraryIntrospector;
@@ -52,6 +57,8 @@ import com.navercorp.fixturemonkey.api.property.Property;
 import com.navercorp.fixturemonkey.api.property.TypeParameterProperty;
 import com.navercorp.fixturemonkey.api.random.Randoms;
 import com.navercorp.fixturemonkey.api.type.TypeReference;
+import com.navercorp.fixturemonkey.jackson.plugin.JacksonPlugin;
+import com.navercorp.fixturemonkey.tests.java.specs.JacksonSpecs.JsonTypeInfoIdName;
 
 class SeedDeterminismTest {
 	private static final long SEED = 20260925L;
@@ -61,6 +68,8 @@ class SeedDeterminismTest {
 		.enable(MapperFeature.SORT_PROPERTIES_ALPHABETICALLY)
 		.enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)
 		.build();
+
+	private static final Map<String, Function<FixtureMonkey, Object>> SCENARIOS = scenarios();
 
 	private static final ContainerPropertyGenerator POCKET_SIZE_DRAWN_BY_GENERATOR = context -> {
 		Property property = context.getProperty();
@@ -88,6 +97,42 @@ class SeedDeterminismTest {
 				.build(elements -> new Pocket(elements.size()))
 		);
 	};
+
+	private static final ArbitraryIntrospector GRADE_PICKED_ON_INTROSPECTION = context -> {
+		Grade picked = Grade.values()[Randoms.nextInt(Grade.values().length)];
+		return new ArbitraryIntrospectorResult(CombinableArbitrary.from(picked));
+	};
+
+	@Test
+	void sameSeedGivesSameResultAcrossInstances() {
+		// given
+		Map<String, String> first = dumpEachWithNewInstance(SEED);
+
+		// when
+		Map<String, String> second = dumpEachWithNewInstance(SEED);
+
+		// then
+		then(mismatchedScenarios(first, second)).isEmpty();
+	}
+
+	@Test
+	void sameSeedGivesSameResultWhenCachesAreWarm() {
+		// given
+		Map<String, String> cold = new LinkedHashMap<>();
+		Map<String, String> warm = new LinkedHashMap<>();
+
+		// when
+		SCENARIOS.forEach((name, scenario) -> {
+			FixtureMonkey fixtureMonkey = newFixtureMonkey(SEED);
+			Randoms.newGlobalSeed(SEED);
+			cold.put(name, dump(scenario.apply(fixtureMonkey)));
+			Randoms.newGlobalSeed(SEED);
+			warm.put(name, dump(scenario.apply(fixtureMonkey)));
+		});
+
+		// then
+		then(mismatchedScenarios(cold, warm)).isEmpty();
+	}
 
 	@Test
 	void sizeDecisionDoesNotDependOnOtherDecisions() {
@@ -120,6 +165,51 @@ class SeedDeterminismTest {
 
 		// then
 		then(second).isEqualTo(first);
+	}
+
+	@Test
+	void builderResultDoesNotDependOnOtherBuildersSampling() {
+		// given
+		List<String> alone = shapesOfBuilderB(0);
+
+		// when
+		List<String> afterOtherBuilderSampled = shapesOfBuilderB(5);
+
+		// then
+		then(afterOtherBuilderSampled).isEqualTo(alone);
+	}
+
+	@Test
+	void valuesDoNotDependOnOtherBuildersSampling() {
+		// given
+		String alone = valuesOfBuilderB(0);
+
+		// when
+		String afterOtherBuilderSampled = valuesOfBuilderB(5);
+
+		// then
+		then(afterOtherBuilderSampled).isEqualTo(alone);
+	}
+
+	@Test
+	void valuesDoNotDependOnOtherFieldsBeingSet() {
+		// given
+		List<String> plain = newFixtureMonkey(SEED).giveMeBuilder(Profile.class)
+			.sampleList(SAMPLE_SIZE)
+			.stream()
+			.map(profile -> profile.getName() + profile.getTags())
+			.collect(toList());
+
+		// when
+		List<String> countSet = newFixtureMonkey(SEED).giveMeBuilder(Profile.class)
+			.set("count", 7)
+			.sampleList(SAMPLE_SIZE)
+			.stream()
+			.map(profile -> profile.getName() + profile.getTags())
+			.collect(toList());
+
+		// then
+		then(countSet).isEqualTo(plain);
 	}
 
 	@Test
@@ -172,6 +262,54 @@ class SeedDeterminismTest {
 	}
 
 	@Test
+	void jsonSubTypeChoiceDoesNotDependOnOtherBuildersSampling() {
+		// given
+		List<String> alone = jsonSubTypesOfBuilderB(0);
+
+		// when
+		List<String> afterOtherBuilderSampled = jsonSubTypesOfBuilderB(5);
+
+		// then
+		then(afterOtherBuilderSampled).isEqualTo(alone);
+	}
+
+	@Test
+	void lazyArbitraryElementValuesDoNotDependOnDirectJqwikDraws() {
+		// given
+		List<List<String>> alone = booksFromLazyArbitraryAfterDirectJqwikDraws(0);
+
+		// when
+		List<List<String>> afterDirectDraws = booksFromLazyArbitraryAfterDirectJqwikDraws(5);
+
+		// then
+		then(afterDirectDraws).isEqualTo(alone);
+	}
+
+	@Test
+	void introspectorDrawsDoNotDependOnOtherBuildersSampling() {
+		// given
+		List<Grade> alone = introspectedGradesOfBuilderB(0);
+
+		// when
+		List<Grade> afterOtherBuilderSampled = introspectedGradesOfBuilderB(5);
+
+		// then
+		then(afterOtherBuilderSampled).isEqualTo(alone);
+	}
+
+	@Test
+	void arbitraryGeneratorDrawsDoNotDependOnOtherBuildersSampling() {
+		// given
+		List<Grade> alone = generatedGradesOfBuilderB(0);
+
+		// when
+		List<Grade> afterOtherBuilderSampled = generatedGradesOfBuilderB(5);
+
+		// then
+		then(afterOtherBuilderSampled).isEqualTo(alone);
+	}
+
+	@Test
 	void containerPropertyGeneratorSizesDoNotDependOnOtherBuildersSampling() {
 		// given
 		List<Integer> alone = pocketSizesOfBuilderB(0);
@@ -181,6 +319,91 @@ class SeedDeterminismTest {
 
 		// then
 		then(afterOtherBuilderSampled).isEqualTo(alone);
+	}
+
+	@Test
+	void introspectorDrawsAreRedrawnWhenSampleIsRetried() {
+		// when
+		List<Grade> grades = goldGradesOfRetriedSamples();
+
+		// then
+		then(grades).containsOnly(Grade.GOLD);
+	}
+
+	@Test
+	void retriedSamplesAreSameForSameSeed() {
+		// given
+		String first = dump(goldOrdersOfRetriedSamples());
+
+		// when
+		String second = dump(goldOrdersOfRetriedSamples());
+
+		// then
+		then(second).isEqualTo(first);
+	}
+
+	@Test
+	void samplingJsonSubTypesDoesNotDrawFromThreadRandom() {
+		// given
+		List<Integer> alone = threadDrawsAfterSamplingJsonSubTypes(false);
+
+		// when
+		List<Integer> afterSampling = threadDrawsAfterSamplingJsonSubTypes(true);
+
+		// then
+		then(afterSampling).isEqualTo(alone);
+	}
+
+	@Test
+	void directDrawsOutsideSamplingDoNotChangeSamples() {
+		// given
+		String alone = valuesOfBuilderBAfterDirectDraws(0);
+
+		// when
+		String afterDirectDraws = valuesOfBuilderBAfterDirectDraws(5);
+
+		// then
+		then(afterDirectDraws).isEqualTo(alone);
+	}
+
+	private static List<List<String>> booksFromLazyArbitraryAfterDirectJqwikDraws(int directDrawCount) {
+		ArbitraryBuilder<Shelf> builder = newNotNullFixtureMonkey(SEED).giveMeBuilder(Shelf.class)
+			.size("books", 3)
+			.setLazy("books[*]", () -> Arbitraries.strings().alpha().ofLength(8));
+		for (int i = 0; i < directDrawCount; i++) {
+			Arbitraries.integers().sample();
+		}
+		return builder.sampleList(SAMPLE_SIZE).stream().map(Shelf::getBooks).collect(toList());
+	}
+
+	private static List<Grade> introspectedGradesOfBuilderB(int builderASampleCount) {
+		FixtureMonkey fixtureMonkey = newGradePickingFixtureMonkey();
+		ArbitraryBuilder<Order> builderA = fixtureMonkey.giveMeBuilder(Order.class);
+		ArbitraryBuilder<Order> builderB = fixtureMonkey.giveMeBuilder(Order.class);
+		builderA.sampleList(builderASampleCount);
+		return builderB.sampleList(SAMPLE_SIZE).stream().map(Order::getGrade).collect(toList());
+	}
+
+	private static List<Grade> generatedGradesOfBuilderB(int builderASampleCount) {
+		FixtureMonkey fixtureMonkey = FixtureMonkey.builder()
+			.seed(SEED)
+			.defaultNotNull(true)
+			.defaultArbitraryGenerator(SeedDeterminismTest::pickingGradeOnGeneration)
+			.build();
+		ArbitraryBuilder<Order> builderA = fixtureMonkey.giveMeBuilder(Order.class);
+		ArbitraryBuilder<Order> builderB = fixtureMonkey.giveMeBuilder(Order.class);
+		builderA.sampleList(builderASampleCount);
+		return builderB.sampleList(SAMPLE_SIZE).stream().map(Order::getGrade).collect(toList());
+	}
+
+	private static ArbitraryGenerator pickingGradeOnGeneration(ArbitraryGenerator delegate) {
+		return context -> {
+			if (context.getResolvedType() != Grade.class) {
+				return delegate.generate(context);
+			}
+			Grade picked = Grade.values()[Randoms.nextInt(Grade.values().length)];
+			return CombinableArbitrary.from(picked);
+		};
 	}
 
 	private static List<Integer> pocketSizesOfBuilderB(int builderASampleCount) {
@@ -194,6 +417,52 @@ class SeedDeterminismTest {
 		ArbitraryBuilder<Pocket> builderB = fixtureMonkey.giveMeBuilder(Pocket.class);
 		builderA.sampleList(builderASampleCount);
 		return builderB.sampleList(SAMPLE_SIZE).stream().map(Pocket::getSize).collect(toList());
+	}
+
+	private static List<Grade> goldGradesOfRetriedSamples() {
+		return goldOrdersOfRetriedSamples().stream().map(Order::getGrade).collect(toList());
+	}
+
+	private static List<Order> goldOrdersOfRetriedSamples() {
+		return newGradePickingFixtureMonkey().giveMeBuilder(Order.class)
+			.setPostCondition("grade", Grade.class, grade -> grade == Grade.GOLD)
+			.sampleList(SAMPLE_SIZE);
+	}
+
+	private static List<Integer> threadDrawsAfterSamplingJsonSubTypes(boolean sample) {
+		FixtureMonkey fixtureMonkey = FixtureMonkey.builder()
+			.seed(SEED)
+			.plugin(new JacksonPlugin())
+			.defaultNotNull(true)
+			.build();
+		if (sample) {
+			ArbitraryBuilder<JsonTypeInfoIdName> builder = fixtureMonkey.giveMeBuilder(JsonTypeInfoIdName.class);
+			for (int i = 0; i < SAMPLE_SIZE; i++) {
+				builder.sample();
+			}
+		}
+		List<Integer> draws = new ArrayList<>();
+		for (int i = 0; i < SAMPLE_SIZE; i++) {
+			draws.add(CombinableArbitrary.integers().combined());
+		}
+		return draws;
+	}
+
+	private static String valuesOfBuilderBAfterDirectDraws(int directDrawCount) {
+		FixtureMonkey fixtureMonkey = newFixtureMonkey(SEED);
+		ArbitraryBuilder<Profile> builderB = fixtureMonkey.giveMeBuilder(Profile.class);
+		for (int i = 0; i < directDrawCount; i++) {
+			CombinableArbitrary.integers().combined();
+		}
+		return dump(builderB.sampleList(SAMPLE_SIZE));
+	}
+
+	private static FixtureMonkey newGradePickingFixtureMonkey() {
+		return FixtureMonkey.builder()
+			.seed(SEED)
+			.defaultNotNull(true)
+			.pushExactTypeArbitraryIntrospector(Grade.class, GRADE_PICKED_ON_INTROSPECTION)
+			.build();
 	}
 
 	private static List<Integer> fixedSizesOfBuilderB(boolean fixOtherBuilderFirst) {
@@ -231,6 +500,41 @@ class SeedDeterminismTest {
 			order.getStock().size(),
 			order.getMatrix().size()
 		);
+	}
+
+	private static List<String> jsonSubTypesOfBuilderB(int builderASampleCount) {
+		FixtureMonkey fixtureMonkey = FixtureMonkey.builder()
+			.seed(SEED)
+			.plugin(new JacksonPlugin())
+			.defaultNotNull(true)
+			.build();
+		ArbitraryBuilder<JsonTypeInfoIdName> builderA = fixtureMonkey.giveMeBuilder(JsonTypeInfoIdName.class);
+		ArbitraryBuilder<JsonTypeInfoIdName> builderB = fixtureMonkey.giveMeBuilder(JsonTypeInfoIdName.class);
+		builderA.sampleList(builderASampleCount);
+		return builderB.sampleList(SAMPLE_SIZE)
+			.stream()
+			.map(value -> value.getType().getClass().getSimpleName())
+			.collect(toList());
+	}
+
+	private static String valuesOfBuilderB(int builderASampleCount) {
+		FixtureMonkey fixtureMonkey = newFixtureMonkey(SEED);
+		ArbitraryBuilder<Profile> builderA = fixtureMonkey.giveMeBuilder(Profile.class);
+		ArbitraryBuilder<Profile> builderB = fixtureMonkey.giveMeBuilder(Profile.class);
+		builderA.sampleList(builderASampleCount);
+
+		return dump(builderB.sampleList(SAMPLE_SIZE));
+	}
+
+	private static List<String> shapesOfBuilderB(int builderASampleCount) {
+		FixtureMonkey fixtureMonkey = newNotNullFixtureMonkey(SEED);
+		ArbitraryBuilder<Order> builderA = fixtureMonkey.giveMeBuilder(Order.class)
+			.setLazy("name", () -> fixtureMonkey.giveMeBuilder(Item.class).sample().getCode())
+			.thenApply((order, builder) -> builder.set("count", order.getItems().size()));
+		ArbitraryBuilder<Zoo> builderB = fixtureMonkey.giveMeBuilder(Zoo.class);
+		builderA.sampleList(builderASampleCount);
+
+		return builderB.sampleList(SAMPLE_SIZE).stream().map(SeedDeterminismTest::shapeOf).collect(toList());
 	}
 
 	private static List<Integer> itemSizes(FixtureMonkey fixtureMonkey) {
@@ -275,6 +579,14 @@ class SeedDeterminismTest {
 		return "tags=" + order.getTags().size() + ",stock=" + order.getStock().size() + ",matrix=" + rowSizes;
 	}
 
+	private static String shapeOf(Zoo zoo) {
+		List<String> animalTypes = zoo.getAnimals()
+			.stream()
+			.map(animal -> animal.getClass().getSimpleName())
+			.collect(toList());
+		return zoo.getAnimal().getClass().getSimpleName() + animalTypes;
+	}
+
 	private static FixtureMonkey newNotNullFixtureMonkey(long seed) {
 		return FixtureMonkey.builder()
 			.seed(seed)
@@ -283,12 +595,57 @@ class SeedDeterminismTest {
 			.build();
 	}
 
+	private static FixtureMonkey newFixtureMonkey(long seed) {
+		return FixtureMonkey.builder()
+			.seed(seed)
+			.plugin(new InterfacePlugin().interfaceImplements(Animal.class, Arrays.asList(Dog.class, Cat.class)))
+			.register(Item.class, fixtureMonkey -> fixtureMonkey.giveMeBuilder(Item.class).size("labels", 2))
+			.build();
+	}
+
+	private static Map<String, Function<FixtureMonkey, Object>> scenarios() {
+		Map<String, Function<FixtureMonkey, Object>> scenarios = new LinkedHashMap<>();
+		scenarios.put("primitivesAndContainers", fixtureMonkey -> fixtureMonkey.giveMe(Order.class, SAMPLE_SIZE));
+		scenarios.put("interfaceField", fixtureMonkey -> fixtureMonkey.giveMe(Zoo.class, SAMPLE_SIZE));
+		scenarios.put("abstractRoot", fixtureMonkey -> fixtureMonkey.giveMe(Animal.class, SAMPLE_SIZE));
+		scenarios.put(
+			"generic",
+			fixtureMonkey -> fixtureMonkey.giveMe(new TypeReference<GenericBox<String>>() {
+			}, SAMPLE_SIZE)
+		);
+		scenarios.put(
+			"customized",
+			fixtureMonkey -> fixtureMonkey.giveMeBuilder(Order.class)
+				.size("items", 1, 3)
+				.set("name", "fixed")
+				.thenApply((order, builder) -> builder.set("count", order.getItems().size()))
+				.sampleList(SAMPLE_SIZE)
+		);
+		return scenarios;
+	}
+
+	private static Map<String, String> dumpEachWithNewInstance(long seed) {
+		Map<String, String> dumps = new LinkedHashMap<>();
+		SCENARIOS.forEach((name, scenario) -> dumps.put(name, dump(scenario.apply(newFixtureMonkey(seed)))));
+		return dumps;
+	}
+
 	private static String dump(Object value) {
 		try {
 			return OBJECT_MAPPER.writeValueAsString(value);
 		} catch (JsonProcessingException ex) {
 			throw new IllegalStateException(ex);
 		}
+	}
+
+	private static List<String> mismatchedScenarios(Map<String, String> expected, Map<String, String> actual) {
+		List<String> mismatched = new ArrayList<>();
+		expected.forEach((name, dump) -> {
+			if (!dump.equals(actual.get(name))) {
+				mismatched.add(name);
+			}
+		});
+		return mismatched;
 	}
 
 	public enum Grade {
@@ -315,6 +672,13 @@ class SeedDeterminismTest {
 	}
 
 	@Data
+	public static class Profile {
+		private String name;
+		private int count;
+		private List<String> tags;
+	}
+
+	@Data
 	public static class Item {
 		private String code;
 		private int quantity;
@@ -335,5 +699,23 @@ class SeedDeterminismTest {
 	public static class Cat implements Animal {
 		private String name;
 		private int lives;
+	}
+
+	@Data
+	public static class Zoo {
+		private Animal animal;
+		private List<Animal> animals;
+	}
+
+	@Data
+	public static class GenericBox<T> {
+		private T value;
+		private List<T> values;
+	}
+
+	@Data
+	public static class Shelf {
+		private List<String> books;
+		private List<String> notes;
 	}
 }

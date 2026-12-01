@@ -28,6 +28,7 @@ import org.junit.jupiter.api.Test;
 import com.navercorp.objectfarm.api.expression.PathExpression;
 import com.navercorp.objectfarm.api.input.InterfaceResolverConverter;
 import com.navercorp.objectfarm.api.node.InterfaceResolver;
+import com.navercorp.objectfarm.api.node.SeedScope;
 import com.navercorp.objectfarm.api.tree.PathResolver;
 import com.navercorp.objectfarm.api.type.JvmType;
 import com.navercorp.objectfarm.api.type.ReflectiveJvmType;
@@ -67,7 +68,7 @@ class InterfaceResolverConverterTest {
 
 		InterfaceResolver interfaceResolver = resolver.getCustomizer();
 		JvmType animalType = new ReflectiveJvmType(Animal.class);
-		JvmType resolvedType = interfaceResolver.resolve(animalType);
+		JvmType resolvedType = interfaceResolver.resolve(animalType, SeedScope.DEFAULT);
 
 		assertThat(resolvedType).isNotNull();
 		assertThat(resolvedType.getRawType()).isEqualTo(Dog.class);
@@ -81,7 +82,7 @@ class InterfaceResolverConverterTest {
 
 		InterfaceResolver interfaceResolver = resolver.getCustomizer();
 		JvmType animalType = new ReflectiveJvmType(Animal.class);
-		JvmType resolvedType = interfaceResolver.resolve(animalType);
+		JvmType resolvedType = interfaceResolver.resolve(animalType, SeedScope.DEFAULT);
 
 		assertThat(resolvedType).isNotNull();
 		assertThat(resolvedType.getRawType()).isEqualTo(Cat.class);
@@ -94,7 +95,7 @@ class InterfaceResolverConverterTest {
 		InterfaceResolver interfaceResolver = resolver.getCustomizer();
 
 		JvmType stringType = new ReflectiveJvmType(String.class);
-		JvmType resolvedType = interfaceResolver.resolve(stringType);
+		JvmType resolvedType = interfaceResolver.resolve(stringType, SeedScope.DEFAULT);
 
 		assertThat(resolvedType).isNull();
 	}
@@ -121,7 +122,7 @@ class InterfaceResolverConverterTest {
 
 		InterfaceResolver interfaceResolver = resolver.getCustomizer();
 		JvmType listType = new ReflectiveJvmType(List.class);
-		JvmType resolvedType = interfaceResolver.resolve(listType);
+		JvmType resolvedType = interfaceResolver.resolve(listType, SeedScope.DEFAULT);
 
 		assertThat(resolvedType).isNotNull();
 		assertThat(resolvedType.getTypeVariables()).hasSize(1);

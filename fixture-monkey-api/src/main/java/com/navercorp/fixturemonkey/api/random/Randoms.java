@@ -94,8 +94,9 @@ public abstract class Randoms {
 	}
 
 	/**
-	 * Returns the random to draw from now: the random of the seed scope running on this thread, so what is drawn
-	 * depends only on where it is drawn in the sample, or the global seeded random outside any scope.
+	 * Returns the random a value generated now draws from: the random of the running seed scope while a node's
+	 * value is generated, so the value depends only on where the node sits in the sample, or the global seeded
+	 * random outside any scope.
 	 *
 	 * @return the random to draw from
 	 */

@@ -24,14 +24,22 @@ import org.apiguardian.api.API.Status;
 import com.navercorp.objectfarm.api.node.SeedScope;
 
 /**
- * What is decided at a node. Each purpose draws from its own scope nested in the node's, so the decisions of
- * different purposes at a node are independent of each other.
+ * What is decided at a node. Each purpose draws from its own scope nested in the node's, so the size, the
+ * implementation and the value at a node are independent of each other.
+ * <p>
+ * What introspectors and resolvers draw for a purpose comes from scopes nested in the purpose's own,
+ * so it does not repeat what Fixture Monkey draws for the purpose.
  * <p>
  * A purpose nests by its label rather than its name, so renaming a purpose does not change what is drawn.
  */
 @API(since = "1.2.6", status = Status.INTERNAL)
 public enum SeedPurpose {
-	SIZE("SIZE");
+	SIZE("SIZE"),
+	IMPLEMENTATION("IMPLEMENTATION"),
+	VALUE("VALUE");
+
+	private static final long INTROSPECTION_KEY = "introspection".hashCode();
+	private static final long RESOLVER_KEY = "resolver".hashCode();
 
 	private final long key;
 
@@ -47,5 +55,27 @@ public enum SeedPurpose {
 	 */
 	public SeedScope scopeIn(SeedScope nodeScope) {
 		return nodeScope.nested(key);
+	}
+
+	/**
+	 * Returns the scope the introspectors run for this purpose at a node draw from.
+	 *
+	 * @param nodeScope the seed scope of the node
+	 * @return the scope of the introspections of this purpose at the node
+	 */
+	public SeedScope introspectionScopeIn(SeedScope nodeScope) {
+		return scopeIn(nodeScope).nested(INTROSPECTION_KEY);
+	}
+
+	/**
+	 * Returns the scope what a resolver or a plugin draws at a node for this purpose comes from, run with
+	 * {@link SeedScope#runIn}.
+	 *
+	 * @param nodeScope the seed scope of the node
+	 * @param typeHash  the hash of the type drawn for
+	 * @return the scope to run the resolver in
+	 */
+	public SeedScope resolverScopeIn(SeedScope nodeScope, int typeHash) {
+		return scopeIn(nodeScope).nested(RESOLVER_KEY).nested(typeHash);
 	}
 }

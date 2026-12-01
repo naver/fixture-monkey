@@ -391,7 +391,7 @@ class JvmNodeTreeTest {
 	void transformInterfaceFieldShouldGenerateChildrenAfterResolution() {
 		// given - Interface resolves to TestInterfaceImpl which has 'implField'
 		PathResolverContext resolvers = PathResolverContext.builder()
-			.addInterfaceResolver("$.interfaceField", type -> {
+			.addInterfaceResolver("$.interfaceField", (type, scope) -> {
 				if (Types.isAssignable(TestInterface.class, type.getRawType())) {
 					return new ReflectiveJvmType(TestInterfaceImpl.class);
 				}

@@ -64,26 +64,30 @@ public final class ConcreteTypeResolver {
 	}
 
 	/**
-	 * Resolves the type a node of the given type is built with.
+	 * Resolves the type a node of the given type is built with, drawing the interface resolution from the seed scope
+	 * of the node, so the same node in the same sample resolves the same way however the tree was built.
 	 *
 	 * @param type                    the type to resolve
 	 * @param pathInterfaceResolver   the interface resolver for the path of the node, or null if none
 	 * @param pathGenericTypeResolver the generic type resolver for the path of the node, or null if none
+	 * @param scope                   the seed scope of the node
 	 * @return the resolved type, or the given type itself when nothing is resolved
 	 */
 	public JvmType resolve(
 		JvmType type,
 		@Nullable InterfaceResolver pathInterfaceResolver,
-		@Nullable GenericTypeResolver pathGenericTypeResolver
+		@Nullable GenericTypeResolver pathGenericTypeResolver,
+		SeedScope scope
 	) {
 		Class<?> rawType = type.getRawType();
 		boolean isAbstractType =
 			Modifier.isInterface(rawType.getModifiers()) || Modifier.isAbstract(rawType.getModifiers());
 		boolean isContainerType = context.isContainerType(type);
 
-		JvmType afterInterface = resolveInterfaceType(type, pathInterfaceResolver, isAbstractType, isContainerType);
+		JvmType afterInterface =
+			resolveInterfaceType(type, pathInterfaceResolver, isAbstractType, isContainerType, scope);
 		if (isInaccessibleContainerType(afterInterface)) {
-			afterInterface = resolveByNearestContainerSupertype(afterInterface);
+			afterInterface = resolveByNearestContainerSupertype(afterInterface, scope);
 		}
 		JvmType resolvedType = resolveGenericType(afterInterface, pathGenericTypeResolver);
 
@@ -97,17 +101,18 @@ public final class ConcreteTypeResolver {
 		JvmType type,
 		@Nullable InterfaceResolver pathBasedResolver,
 		boolean isAbstractType,
-		boolean isContainerType
+		boolean isContainerType,
+		SeedScope scope
 	) {
 		if (pathBasedResolver != null) {
-			JvmType resolved = pathBasedResolver.resolve(type);
+			JvmType resolved = pathBasedResolver.resolve(type, scope);
 			if (resolved != null) {
 				return resolved;
 			}
-			return isContainerType ? resolveByDefault(type) : type;
+			return isContainerType ? resolveByDefault(type, scope) : type;
 		}
 		if (!isAbstractType || isContainerType) {
-			return resolveByDefault(type);
+			return resolveByDefault(type, scope);
 		}
 		return type;
 	}
@@ -116,7 +121,7 @@ public final class ConcreteTypeResolver {
 		return Types.isJdkInternalType(type.getRawType()) && context.isContainerType(type);
 	}
 
-	private JvmType resolveByNearestContainerSupertype(JvmType type) {
+	private JvmType resolveByNearestContainerSupertype(JvmType type, SeedScope scope) {
 		InterfaceResolver defaultResolver = context.getInterfaceResolver();
 		if (defaultResolver == null) {
 			return type;
@@ -139,7 +144,7 @@ public final class ConcreteTypeResolver {
 			if (!context.isContainerType(supertypeJvmType)) {
 				continue;
 			}
-			JvmType resolved = defaultResolver.resolve(supertypeJvmType);
+			JvmType resolved = defaultResolver.resolve(supertypeJvmType, scope);
 			if (resolved != null && !Types.isJdkInternalType(resolved.getRawType())) {
 				return resolved;
 			}
@@ -158,12 +163,12 @@ public final class ConcreteTypeResolver {
 		return supertypes;
 	}
 
-	private JvmType resolveByDefault(JvmType type) {
+	private JvmType resolveByDefault(JvmType type, SeedScope scope) {
 		InterfaceResolver defaultResolver = context.getInterfaceResolver();
 		if (defaultResolver == null) {
 			return type;
 		}
-		JvmType resolved = defaultResolver.resolve(type);
+		JvmType resolved = defaultResolver.resolve(type, scope);
 		return resolved != null ? resolved : type;
 	}
 

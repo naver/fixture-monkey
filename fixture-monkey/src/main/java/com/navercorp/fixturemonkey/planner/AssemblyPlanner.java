@@ -220,7 +220,7 @@ public final class AssemblyPlanner implements LeafTypeRegistry {
 			ManipulatorAnalyzer.analyze(scopeSet.getRootScope(), nameResolver, inlinedValueResolver);
 		long analyzeTimeNanos = System.nanoTime() - analyzeStart;
 
-		JvmType resolvedRootType = resolveRootType(rootType, analysisResult, options);
+		JvmType resolvedRootType = resolveRootType(rootType, analysisResult, options, sampleScope);
 
 		Map<PathExpression, @Nullable Object> prunedValuesByPath =
 			containerValuePruner.pruneValuesExceedingContainerSize(
@@ -277,7 +277,8 @@ public final class AssemblyPlanner implements LeafTypeRegistry {
 			inlinedValueResolver,
 			typeMetadataCache,
 			analyzeTimeNanos,
-			treeBuildTimeNanos
+			treeBuildTimeNanos,
+			sampleScope
 		);
 	}
 
@@ -323,13 +324,15 @@ public final class AssemblyPlanner implements LeafTypeRegistry {
 	private JvmType resolveRootType(
 		JvmType rootType,
 		AnalysisResult analysisResult,
-		@Nullable FixtureMonkeyOptions options
+		@Nullable FixtureMonkeyOptions options,
+		SeedScope sampleScope
 	) {
 		JvmNodeContext context = treeCache.getOrBuildNodeContext(rootType, options, Collections.emptyMap());
 		return new ConcreteTypeResolver(context).resolve(
 			rootType,
 			findLatestAtRoot(analysisResult.getInterfaceResolvers()),
-			findLatestAtRoot(analysisResult.getGenericTypeResolvers())
+			findLatestAtRoot(analysisResult.getGenericTypeResolvers()),
+			sampleScope.at(PathExpression.root())
 		);
 	}
 

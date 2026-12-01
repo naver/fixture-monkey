@@ -352,7 +352,7 @@ public final class JvmNodeTreeTransformer {
 		SizeResolution sizeResolution = resolveContainerSize(containerNode, ctx, currentPath);
 		List<JvmNodeCandidate> elementCandidates = generateContainerElements(
 			containerNode,
-			scopedSizeResolver(sizeResolution.resolver, currentPath),
+			sizeResolution.resolver,
 			currentPath
 		);
 
@@ -483,7 +483,8 @@ public final class JvmNodeTreeTransformer {
 		JvmType resolvedType = concreteTypeResolver.resolve(
 			originalType,
 			pathInterfaceResolver,
-			pathGenericTypeResolver
+			pathGenericTypeResolver,
+			scopeAt(elementPath)
 		);
 
 		if (resolvedType == originalType) {
@@ -537,17 +538,8 @@ public final class JvmNodeTreeTransformer {
 			);
 	}
 
-	private ContainerSizeResolver scopedSizeResolver(ContainerSizeResolver resolver, PathExpression path) {
-		SeedScope scope = scopeAt(path);
-		if (scope == null) {
-			return resolver;
-		}
-		return containerType -> resolver.resolveContainerSize(containerType, scope);
-	}
-
-	private @Nullable SeedScope scopeAt(PathExpression path) {
-		SeedScope sampleScope = resolverContext.getSampleScope();
-		return sampleScope != null ? sampleScope.at(path) : null;
+	private SeedScope scopeAt(PathExpression path) {
+		return resolverContext.getSampleScope().at(path);
 	}
 
 	/**
@@ -1079,12 +1071,9 @@ public final class JvmNodeTreeTransformer {
 		for (JvmContainerNodeGenerator generator : context.getContainerNodeGenerators()) {
 			if (generator.isSupported(containerNode.getConcreteType())) {
 				SeedScope scope = scopeAt(path);
-				if (scope == null) {
-					return generator.generateContainerElements(containerNode, context, sizeResolver);
-				}
 				return SeedScope.runIn(
 					scope.nested(CONTAINER_ELEMENTS_SCOPE_KEY),
-					() -> generator.generateContainerElements(containerNode, context, sizeResolver)
+					() -> generator.generateContainerElements(containerNode, context, sizeResolver, scope)
 				);
 			}
 		}

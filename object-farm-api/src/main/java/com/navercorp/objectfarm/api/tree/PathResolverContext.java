@@ -81,7 +81,7 @@ public final class PathResolverContext {
 		null,
 		null,
 		null,
-		null
+		SeedScope.DEFAULT
 	);
 
 	private final List<PathResolver<ContainerSizeResolver>> containerSizeResolvers;
@@ -106,7 +106,7 @@ public final class PathResolverContext {
 
 	private final @Nullable AncestorAwareResolver<ContainerSizeResolver> ancestorAwareContainerSizeResolver;
 
-	private final @Nullable SeedScope sampleScope;
+	private final SeedScope sampleScope;
 
 	private PathResolverContext(
 		List<PathResolver<ContainerSizeResolver>> containerSizeResolvers,
@@ -116,7 +116,7 @@ public final class PathResolverContext {
 		@Nullable ContainerSizeResolver defaultContainerSizeResolver,
 		@Nullable AncestorAwareResolver<List<JvmNodeCandidate>> ancestorAwareChildCandidateResolver,
 		@Nullable AncestorAwareResolver<ContainerSizeResolver> ancestorAwareContainerSizeResolver,
-		@Nullable SeedScope sampleScope
+		SeedScope sampleScope
 	) {
 		this.containerSizeResolvers = containerSizeResolvers;
 		this.interfaceResolverIndex = new PathResolverIndex<>(interfaceResolvers);
@@ -259,9 +259,8 @@ public final class PathResolverContext {
 	 * Returns the seed scope of the sample the tree is built for; a node's decisions are drawn from the scope
 	 * nested in it along the node's path.
 	 *
-	 * @return the sample's seed scope, or null to draw decisions without one
+	 * @return the sample's seed scope, or {@link SeedScope#DEFAULT} when no sample scope is given
 	 */
-	@Nullable
 	public SeedScope getSampleScope() {
 		return sampleScope;
 	}
@@ -313,7 +312,7 @@ public final class PathResolverContext {
 		private ContainerSizeResolver defaultContainerSizeResolver;
 		private AncestorAwareResolver<List<JvmNodeCandidate>> ancestorAwareChildCandidateResolver;
 		private AncestorAwareResolver<ContainerSizeResolver> ancestorAwareContainerSizeResolver;
-		private SeedScope sampleScope;
+		private SeedScope sampleScope = SeedScope.DEFAULT;
 
 		private Builder() {
 		}
@@ -326,7 +325,7 @@ public final class PathResolverContext {
 		 * @return this builder
 		 */
 		public Builder addContainerSizeResolver(String pattern, int size) {
-			return addContainerSizeResolver(pattern, containerType -> size);
+			return addContainerSizeResolver(pattern, (containerType, scope) -> size);
 		}
 
 		/**
@@ -475,7 +474,7 @@ public final class PathResolverContext {
 				&& defaultContainerSizeResolver == null
 				&& ancestorAwareChildCandidateResolver == null
 				&& ancestorAwareContainerSizeResolver == null
-				&& sampleScope == null) {
+				&& sampleScope.equals(SeedScope.DEFAULT)) {
 				return EMPTY;
 			}
 			return new PathResolverContext(

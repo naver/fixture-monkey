@@ -54,7 +54,7 @@ class JvmNodeCandidateTreeTest {
 		.nodePromoters(Collections.emptyList())
 		.containerSizeResolver(CONTAINER_SIZE_RESOLVER)
 		.interfaceResolver(
-			jvmType -> {
+			(jvmType, scope) -> {
 				if (jvmType.getRawType() == Interface.class) {
 					return new ReflectiveJvmType(InterfaceWithField.class);
 				}

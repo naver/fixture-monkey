@@ -44,6 +44,8 @@ class ConcreteTypeResolverTest {
 			.build()
 	);
 
+	private static final SeedScope NODE_SCOPE = new SeedScope(20261202L, 1L);
+
 	private static final JvmType STRING_LIST_TYPE = new ReflectiveJvmType(
 		List.class,
 		Collections.singletonList(new ReflectiveJvmType(String.class)),
@@ -53,7 +55,7 @@ class ConcreteTypeResolverTest {
 	@Test
 	void containerInterfaceResolvesToDefaultImplementation() {
 		// when
-		JvmType actual = SUT.resolve(STRING_LIST_TYPE, null, null);
+		JvmType actual = SUT.resolve(STRING_LIST_TYPE, null, null, NODE_SCOPE);
 
 		// then
 		then(actual.getRawType()).isEqualTo(ArrayList.class);
@@ -66,7 +68,7 @@ class ConcreteTypeResolverTest {
 		JvmType interfaceType = new ReflectiveJvmType(Interface.class);
 
 		// when
-		JvmType actual = SUT.resolve(interfaceType, null, null);
+		JvmType actual = SUT.resolve(interfaceType, null, null, NODE_SCOPE);
 
 		// then
 		then(actual).isSameAs(interfaceType);
@@ -76,10 +78,10 @@ class ConcreteTypeResolverTest {
 	void pathInterfaceResolverTakesPrecedenceOverDefault() {
 		// given
 		InterfaceResolver pathInterfaceResolver =
-			type -> new ReflectiveJvmType(LinkedList.class, type.getTypeVariables(), type.getAnnotations());
+			(type, scope) -> new ReflectiveJvmType(LinkedList.class, type.getTypeVariables(), type.getAnnotations());
 
 		// when
-		JvmType actual = SUT.resolve(STRING_LIST_TYPE, pathInterfaceResolver, null);
+		JvmType actual = SUT.resolve(STRING_LIST_TYPE, pathInterfaceResolver, null, NODE_SCOPE);
 
 		// then
 		then(actual.getRawType()).isEqualTo(LinkedList.class);
@@ -95,7 +97,7 @@ class ConcreteTypeResolverTest {
 		);
 
 		// when
-		JvmType actual = SUT.resolve(unmodifiableListType, null, null);
+		JvmType actual = SUT.resolve(unmodifiableListType, null, null, NODE_SCOPE);
 
 		// then
 		then(actual.getRawType()).isEqualTo(ArrayList.class);
@@ -116,7 +118,7 @@ class ConcreteTypeResolverTest {
 		);
 
 		// when
-		JvmType actual = SUT.resolve(objectListType, null, pathGenericTypeResolver);
+		JvmType actual = SUT.resolve(objectListType, null, pathGenericTypeResolver, NODE_SCOPE);
 
 		// then
 		then(actual.getRawType()).isEqualTo(ArrayList.class);
@@ -133,14 +135,31 @@ class ConcreteTypeResolverTest {
 			Arrays.asList(annotations)
 		);
 		InterfaceResolver annotationDroppingResolver =
-			type -> new ReflectiveJvmType(LinkedList.class, type.getTypeVariables(), Collections.emptyList());
+			(type, scope) -> new ReflectiveJvmType(LinkedList.class, type.getTypeVariables(), Collections.emptyList());
 
 		// when
-		JvmType actual = SUT.resolve(annotatedListType, annotationDroppingResolver, null);
+		JvmType actual = SUT.resolve(annotatedListType, annotationDroppingResolver, null, NODE_SCOPE);
 
 		// then
 		then(actual.getRawType()).isEqualTo(LinkedList.class);
 		then(actual.getAnnotations()).extracting(Annotation::annotationType).containsExactly(Marker.class);
+	}
+
+	@Test
+	void pathInterfaceResolverIsGivenScopeOfNode() {
+		// given
+		List<SeedScope> givenScopes = new ArrayList<>();
+		InterfaceResolver scopeRecordingResolver = (interfaceType, scope) -> {
+			givenScopes.add(scope);
+			return new ReflectiveJvmType(LinkedList.class, interfaceType.getTypeVariables(), Collections.emptyList());
+		};
+
+		// when
+		JvmType actual = SUT.resolve(STRING_LIST_TYPE, scopeRecordingResolver, null, NODE_SCOPE);
+
+		// then
+		then(actual.getRawType()).isEqualTo(LinkedList.class);
+		then(givenScopes).containsExactly(NODE_SCOPE);
 	}
 
 	@Retention(RetentionPolicy.RUNTIME)
