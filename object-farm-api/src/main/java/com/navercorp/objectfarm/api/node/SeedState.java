@@ -24,7 +24,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * Manages seed state for deterministic random generation across multiple sample() calls.
  *
  * <p>This class maintains a base seed and an incrementing sequence counter.
- * Each call to {@link #snapshot()} returns an immutable {@link SeedSnapshot}
+ * Each call to {@link #nextScope()} returns an immutable {@link SeedScope}
  * with a unique sequence number, ensuring different random values for each
  * sample() call while maintaining reproducibility.</p>
  *
@@ -33,18 +33,14 @@ import java.util.concurrent.atomic.AtomicLong;
  * <p>Example usage:</p>
  * <pre>{@code
  * SeedState state = new SeedState(12345L);
+ * SeedScope first = state.nextScope();
+ * SeedScope second = state.nextScope();
  *
- * // Each snapshot has a unique sequence
- * SeedSnapshot snap1 = state.snapshot(); // sequence=0
- * SeedSnapshot snap2 = state.snapshot(); // sequence=1
- * SeedSnapshot snap3 = state.snapshot(); // sequence=2
- *
- * // Reproducibility: same initial seed produces same sequence
- * SeedState state2 = new SeedState(12345L);
- * SeedSnapshot snap2_1 = state2.snapshot(); // sequence=0, same as snap1
+ * SeedState sameSeed = new SeedState(12345L);
+ * SeedScope sameAsFirst = sameSeed.nextScope();
  * }</pre>
  *
- * @see SeedSnapshot
+ * @see SeedScope
  */
 public final class SeedState {
 	private volatile long initialSeed;
@@ -69,7 +65,7 @@ public final class SeedState {
 	 * counters to {@code 0}. Used at the start of a top-level generation call
 	 * (e.g. {@code adapt()}) so that callers (such as a JUnit {@code @Seed}
 	 * extension) that change the global seed between runs see deterministic
-	 * snapshot sequences starting from {@code 0}.</p>
+	 * scope sequences starting from {@code 0}.</p>
 	 *
 	 * @param newSeed the new seed value
 	 */
@@ -80,44 +76,39 @@ public final class SeedState {
 	}
 
 	/**
-	 * Creates an immutable snapshot of the current seed state.
+	 * Returns the scope of the next sequence number.
 	 *
 	 * <p>Each call increments the internal sequence counter, ensuring
-	 * that successive snapshots produce different random values.</p>
+	 * that successive scopes produce different random values.</p>
 	 *
-	 * @return a new immutable SeedSnapshot
+	 * @return the scope of the next sequence number
 	 */
-	public SeedSnapshot snapshot() {
-		return new SeedSnapshot(initialSeed, counter.getAndIncrement());
+	public SeedScope nextScope() {
+		return new SeedScope(initialSeed, counter.getAndIncrement());
 	}
 
 	/**
-	 * Creates an immutable snapshot from a counter dedicated to container size resolution.
+	 * Returns the scope of the next container size sequence number. It is counted apart from {@link #nextScope()},
+	 * so drawing a container size does not change the scopes handed out for anything else.
 	 *
-	 * <p>This counter is independent from {@link #snapshot()}, so cache hit/miss patterns
-	 * elsewhere in the adapt pipeline do not perturb container sizes. Two FixtureMonkey
-	 * instances created with the same seed see the same sequence on this counter and
-	 * produce identical container sizes for identical call patterns.</p>
-	 *
-	 * @return a new immutable SeedSnapshot whose sequence is the next container-size value
+	 * @return the scope of the next container size sequence number
 	 */
-	public SeedSnapshot containerSizeSnapshot() {
-		return new SeedSnapshot(initialSeed, containerSizeCounter.getAndIncrement());
+	public SeedScope nextContainerSizeScope() {
+		return new SeedScope(initialSeed, containerSizeCounter.getAndIncrement());
 	}
 
 	/**
-	 * Creates an immutable snapshot at a specific sequence number
-	 * without incrementing the internal counter.
+	 * Returns the scope of a specific sequence number without incrementing the internal counter.
 	 *
 	 * <p>This is useful for deterministic container size resolution
 	 * when {@code fixed()} is called — every resolve uses the same
 	 * sequence, producing identical random values.</p>
 	 *
 	 * @param sequence the sequence number to use
-	 * @return a new immutable SeedSnapshot at the given sequence
+	 * @return the scope of the given sequence number
 	 */
-	public SeedSnapshot snapshotAt(long sequence) {
-		return new SeedSnapshot(initialSeed, sequence);
+	public SeedScope scopeAt(long sequence) {
+		return new SeedScope(initialSeed, sequence);
 	}
 
 	/**

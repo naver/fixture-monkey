@@ -33,7 +33,7 @@ import com.navercorp.fixturemonkey.api.option.FixtureMonkeyOptions;
 import com.navercorp.fixturemonkey.api.property.Property;
 import com.navercorp.fixturemonkey.property.JvmNodePropertyFactory;
 import com.navercorp.objectfarm.api.node.ContainerSizeResolver;
-import com.navercorp.objectfarm.api.node.SeedSnapshot;
+import com.navercorp.objectfarm.api.node.SeedScope;
 import com.navercorp.objectfarm.api.node.SeedState;
 import com.navercorp.objectfarm.api.type.JvmType;
 
@@ -73,7 +73,7 @@ public final class ContainerSizeResolverFactory {
 	/**
 	 * Creates a ContainerSizeResolver based on the given options.
 	 *
-	 * <p>Sizes come from the next {@link SeedState#snapshot()} combined with the container
+	 * <p>Sizes come from the next {@link SeedState#nextContainerSizeScope()} combined with the container
 	 * type's hash. Each resolve advances the seed sequence, so consecutive calls produce
 	 * varied sizes; two adapters created with the same seed see the same sequence and
 	 * therefore the same sizes for the same call pattern.
@@ -116,11 +116,11 @@ public final class ContainerSizeResolverFactory {
 
 	private Random nextRandomForType(JvmType containerType) {
 		// Use the dedicated container-size counter on SeedState so cache hit/miss in other
-		// snapshot() consumers does not perturb the size sequence. Combining the snapshot
-		// with the type hash (via SeedSnapshot.seedFor) gives per-call variation plus
+		// nextScope() consumers does not perturb the size sequence. Combining the scope
+		// with the type hash (via SeedScope.seedFor) gives per-call variation plus
 		// per-type spread. Class.hashCode() is identityHashCode and varies across JVM runs,
 		// so we hash the fully-qualified class name instead to keep seeds reproducible.
-		return seedState.containerSizeSnapshot().randomFor(stableTypeHash(containerType));
+		return seedState.nextContainerSizeScope().randomFor(stableTypeHash(containerType));
 	}
 
 	private static int stableTypeHash(JvmType containerType) {
@@ -129,11 +129,11 @@ public final class ContainerSizeResolverFactory {
 
 	/**
 	 * Creates a deterministic ContainerSizeResolver for fixed() mode.
-	 * Uses a constant snapshot (sequence=0) so every resolve produces the same sizes.
+	 * Uses a constant scope (sequence=0) so every resolve produces the same sizes.
 	 * Respects annotation-based size constraints (e.g., @Size) when options are available.
 	 */
 	public ContainerSizeResolver createFixedContainerSizeResolver(@Nullable FixtureMonkeyOptions options) {
-		SeedSnapshot fixedSnapshot = seedState.snapshotAt(0);
+		SeedScope fixedScope = seedState.scopeAt(0);
 
 		return containerType -> {
 			int minSize = DEFAULT_MIN_CONTAINER_SIZE;
@@ -162,7 +162,7 @@ public final class ContainerSizeResolverFactory {
 				return minSize;
 			}
 			int range = maxSize - minSize + 1;
-			Random typeRandom = fixedSnapshot.randomFor(stableTypeHash(containerType));
+			Random typeRandom = fixedScope.randomFor(stableTypeHash(containerType));
 			return minSize + typeRandom.nextInt(range);
 		};
 	}
