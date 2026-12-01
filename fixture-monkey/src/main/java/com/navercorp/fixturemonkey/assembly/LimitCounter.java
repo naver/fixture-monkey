@@ -31,7 +31,7 @@ import com.navercorp.objectfarm.api.node.JvmNode;
 
 /**
  * Counts what is left of the limits directives were declared with during one assembly. A limit is counted within
- * its scope: the node a sample starts from for the root scope's paths, each selected node for a defined scope's. A
+ * its scope: the node a sample starts from for the root scope's paths, each scope node for a defined scope's. A
  * limit on a container's own path caps how many elements it gets.
  */
 final class LimitCounter {

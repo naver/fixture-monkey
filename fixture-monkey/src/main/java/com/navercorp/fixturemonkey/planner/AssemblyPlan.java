@@ -25,6 +25,7 @@ import org.apiguardian.api.API;
 import org.apiguardian.api.API.Status;
 
 import com.navercorp.fixturemonkey.customizer.ScopeSet;
+import com.navercorp.fixturemonkey.customizer.TiedScopeResolver;
 import com.navercorp.fixturemonkey.tree.NodeTreeFactory;
 import com.navercorp.objectfarm.api.input.InlinedValueResolver;
 import com.navercorp.objectfarm.api.node.SeedScope;
@@ -57,6 +58,7 @@ public final class AssemblyPlan {
 	private final long analyzeTimeNanos;
 	private final long treeBuildTimeNanos;
 	private final SeedScope sampleScope;
+	private final TiedScopeResolver tiedScopeResolver;
 
 	/**
 	 * Creates a new AssemblyPlan.
@@ -71,6 +73,7 @@ public final class AssemblyPlan {
 	 * @param analyzeTimeNanos      time spent in ManipulatorAnalyzer.analyze() in nanoseconds
 	 * @param treeBuildTimeNanos    time spent building the JvmNodeTree in nanoseconds
 	 * @param sampleScope           the seed scope of the sample
+	 * @param tiedScopeResolver     picks one of the tied defined scopes of the sample, the same way planning picked
 	 */
 	public AssemblyPlan(
 		ValueProjection values,
@@ -82,7 +85,8 @@ public final class AssemblyPlan {
 		ConcurrentHashMap<?, ?> typeMetadataCache,
 		long analyzeTimeNanos,
 		long treeBuildTimeNanos,
-		SeedScope sampleScope
+		SeedScope sampleScope,
+		TiedScopeResolver tiedScopeResolver
 	) {
 		this.values = values;
 		this.analysisResult = analysisResult;
@@ -94,6 +98,17 @@ public final class AssemblyPlan {
 		this.analyzeTimeNanos = analyzeTimeNanos;
 		this.treeBuildTimeNanos = treeBuildTimeNanos;
 		this.sampleScope = sampleScope;
+		this.tiedScopeResolver = tiedScopeResolver;
+	}
+
+	/**
+	 * Returns the resolver of the tied defined scopes of the sample, which picks one of the scopes of the same priority
+	 * selecting the same node.
+	 *
+	 * @return the tied scope resolver of the sample
+	 */
+	public TiedScopeResolver getTiedScopeResolver() {
+		return tiedScopeResolver;
 	}
 
 	/**

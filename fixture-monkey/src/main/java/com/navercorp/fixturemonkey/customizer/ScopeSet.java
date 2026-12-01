@@ -22,9 +22,11 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.apiguardian.api.API;
 import org.apiguardian.api.API.Status;
@@ -49,6 +51,7 @@ public final class ScopeSet {
 	 * the earlier declared one first at the same priority.
 	 */
 	private final List<Scope> definedScopes;
+	private final Set<Integer> tiedPriorities;
 	private final Map<Class<?>, InstantiatorProcessResult> globalInstantiators;
 	private final Map<Class<?>, DirectivePrecedence> globalInstantiatorPrecedenceByType;
 	private final List<Scope> scopesDeclaringAtNodes;
@@ -61,6 +64,7 @@ public final class ScopeSet {
 		List<Scope> lowestPrecedenceFirst = new ArrayList<>(definedScopes);
 		lowestPrecedenceFirst.sort(Comparator.comparingInt(Scope::getPriority).reversed());
 		this.definedScopes = lowestPrecedenceFirst;
+		this.tiedPriorities = tiedPriorities(definedScopes);
 
 		Map<Class<?>, InstantiatorProcessResult> global = new HashMap<>();
 		Map<Class<?>, DirectivePrecedence> globalPrecedenceByType = new HashMap<>();
@@ -69,14 +73,13 @@ public final class ScopeSet {
 			DirectivePrecedence precedence =
 				DirectivePrecedence.definedScope(scope.getPriority(), precedenceByScope.size());
 			precedenceByScope.put(scope, precedence);
-			ScopeSelector selector = scope.getSelector();
 			boolean declaresAtNodes = false;
 			for (Map.Entry<Class<?>, InstantiatorProcessResult> declared : scope.getInstantiators().entrySet()) {
 				Class<?> type = declared.getKey();
 				if (declaredByRoot(type)) {
 					continue;
 				}
-				if (selector.selectsEveryNodeOf(type)) {
+				if (declaresForEveryNode(scope, type)) {
 					global.put(type, declared.getValue());
 					globalPrecedenceByType.put(type, precedence);
 				} else {
@@ -106,7 +109,8 @@ public final class ScopeSet {
 
 	/**
 	 * Returns the instantiators that apply to every instance of their type: the root scope's, over the ones a defined
-	 * scope declared for every node of a type it selects.
+	 * scope declared for every node of a type it selects. A defined scope tied with other scopes of its priority is
+	 * not among them, since where it applies is decided at each node by the tie.
 	 */
 	public Map<Class<?>, InstantiatorProcessResult> getGlobalInstantiators() {
 		return globalInstantiators;
@@ -121,9 +125,9 @@ public final class ScopeSet {
 
 	/**
 	 * Returns the instantiators an instance of {@code type} builds with when a defined scope selecting a node on its
-	 * chain declared one for it and outranks the others by {@link DirectivePrecedence}. A scope declaring one for
-	 * every node of {@code type} competes from the instance's own node. The same declaration always gives the same
-	 * instance.
+	 * chain declared one for it and outranks the others by {@link DirectivePrecedence}; of the scopes of the same
+	 * priority selecting the same node, only the one picked there applies. A scope declaring one for every node of
+	 * {@code type} competes from the instance's own node. The same declaration always gives the same instance.
 	 *
 	 * @param type  the type of the instance
 	 * @param chain the nodes from the outermost ancestor down to the instance's own node
@@ -143,8 +147,9 @@ public final class ScopeSet {
 					"No precedence for a defined scope declaring an instantiator: " + scope.getSelector().toExpression()
 				);
 			}
-			for (int depth = 0; depth <= chain.depth(); depth++) {
-				if (chain.selects(scope.getSelector(), depth)) {
+			int fromDepth = scope.getSelector().selectsEveryNodeOf(type) ? chain.depth() : 0;
+			for (int depth = fromDepth; depth <= chain.depth(); depth++) {
+				if (chain.selectsAndWinsTie(scope.getSelector(), depth)) {
 					if (bestPrecedence == null || precedence.outranks(depth, bestPrecedence, bestDepth)) {
 						best = scope;
 						bestPrecedence = precedence;
@@ -172,7 +177,22 @@ public final class ScopeSet {
 	private boolean declaresAtNodes(Scope scope, Class<?> type) {
 		return scope.getInstantiators().containsKey(type)
 			&& !declaredByRoot(type)
-			&& !scope.getSelector().selectsEveryNodeOf(type);
+			&& !declaresForEveryNode(scope, type);
+	}
+
+	private boolean declaresForEveryNode(Scope scope, Class<?> type) {
+		return scope.getSelector().selectsEveryNodeOf(type) && !tiedPriorities.contains(scope.getPriority());
+	}
+
+	private static Set<Integer> tiedPriorities(List<Scope> definedScopes) {
+		Set<Integer> priorities = new HashSet<>();
+		Set<Integer> tied = new HashSet<>();
+		for (Scope scope : definedScopes) {
+			if (!priorities.add(scope.getPriority())) {
+				tied.add(scope.getPriority());
+			}
+		}
+		return tied;
 	}
 
 	private Map<Class<?>, InstantiatorProcessResult> scopedInstantiatorsOf(Scope scope, Class<?> type) {

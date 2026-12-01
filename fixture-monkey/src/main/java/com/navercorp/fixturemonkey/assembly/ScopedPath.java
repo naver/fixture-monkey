@@ -26,8 +26,8 @@ import com.navercorp.objectfarm.api.expression.PathExpression;
 import com.navercorp.objectfarm.api.expression.Segment;
 
 /**
- * A path declared in a defined scope, relative to the node the scope selects. It reaches the node at the end of a
- * {@link ScopeChain} when the path from a selected node on the chain down to that node matches it; the scope node
+ * A path declared in a defined scope, relative to a scope node of the scope. It reaches the node at the end of a
+ * {@link ScopeChain} when the path from a scope node on the chain down to that node matches it; the scope node
  * then sits at the scope depth of the match.
  */
 final class ScopedPath {

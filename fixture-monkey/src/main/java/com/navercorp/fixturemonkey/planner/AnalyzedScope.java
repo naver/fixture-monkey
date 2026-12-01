@@ -40,9 +40,9 @@ import com.navercorp.fixturemonkey.planner.AnalysisResult.PropertyCustomizer;
 import com.navercorp.objectfarm.api.expression.PathExpression;
 
 /**
- * A {@link Scope} after its directives are analyzed: what it declared, by kind and by path relative to a node its
- * selector selects. The selected node is {@code $}, so the root scope's paths are the paths from the node a sample
- * starts from.
+ * A {@link Scope} after its directives are analyzed: what it declared, by kind and by path relative to a scope node
+ * of the scope. The scope node is {@code $}, so the root scope's paths are the paths from the node a sample starts
+ * from.
  * <p>
  * A scope declares its directives as an ordered list in which a later directive can change an earlier one: a set
  * removes an earlier null, a value replaces what an earlier customizer applies to, a lazy {@code $} drops the values
@@ -183,7 +183,7 @@ public final class AnalyzedScope {
 	}
 
 	/**
-	 * How many of the nodes a path reaches inside one selected node a directive applies to, by path.
+	 * How many of the nodes a path reaches inside one scope node a directive applies to, by path.
 	 */
 	public Map<PathExpression, Integer> getLimitsByPath() {
 		return Collections.unmodifiableMap(limits);

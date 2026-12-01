@@ -28,14 +28,17 @@ import com.navercorp.fixturemonkey.api.instantiator.InstantiatorProcessResult;
 
 /**
  * Directives and instantiators declared for the nodes a {@link ScopeSelector} selects, with paths relative to a
- * selected node.
+ * scope node, a node the scope selects and applies at.
  * <p>
  * What the sampled builder itself declared is the root scope: it applies at the node a sample starts from and wins
  * over every other scope. Any other scope is a defined scope, whose nodes the user defines: {@code register(...)}
  * declares one, the matcher it is registered with becomes the selector, and what its builder declared becomes the
  * directives and instantiators of the scope. Where defined scopes conflict, a scope with a lower priority number
- * takes precedence wherever its node sits, then the one with the outer node (the inner node for a container size),
- * and otherwise the later declared one.
+ * takes precedence wherever its node sits, then the one with the outer node (the inner node for a container size).
+ * Of the scopes of the same priority selecting the same node, one is picked for that node from the sample's seed,
+ * and only the picked one applies there.
+ *
+ * @see TiedScopeResolver
  */
 @API(since = "1.2.4", status = Status.EXPERIMENTAL)
 public final class Scope {
