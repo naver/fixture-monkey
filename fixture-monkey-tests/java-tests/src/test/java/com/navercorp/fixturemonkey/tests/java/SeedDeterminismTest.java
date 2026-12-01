@@ -276,6 +276,47 @@ class SeedDeterminismTest {
 	}
 
 	@Test
+	void samplesDoNotDependOnBuildersMappedFromTheBuilder() {
+		// given
+		String alone = samplesInterleavedWith(builder -> {
+		});
+
+		// when
+		String withMappedBuilders = samplesInterleavedWith(builder -> builder.map(Order::getName));
+
+		// then
+		then(withMappedBuilders).isEqualTo(alone);
+	}
+
+	@Test
+	void samplesDoNotDependOnSamplingBuildersMappedFromTheBuilder() {
+		// given
+		String alone = samplesInterleavedWith(builder -> {
+		});
+
+		// when
+		String withMappedSamples = samplesInterleavedWith(builder -> builder.map(Order::getName).sample());
+
+		// then
+		then(withMappedSamples).isEqualTo(alone);
+	}
+
+	@Test
+	void samplesDoNotDependOnSamplingBuildersZippedWithTheBuilder() {
+		// given
+		String alone = samplesInterleavedWith(builder -> {
+		});
+
+		// when
+		String withZippedSamples = samplesInterleavedWith(
+			builder -> builder.zipWith(builder, (first, second) -> first.getName() + second.getName()).sample()
+		);
+
+		// then
+		then(withZippedSamples).isEqualTo(alone);
+	}
+
+	@Test
 	void fixedSizesDoNotDependOnSamplesBeforeFixed() {
 		// given
 		List<Integer> fixedWithoutSamples = sizesFixedAfterSamples(0);
