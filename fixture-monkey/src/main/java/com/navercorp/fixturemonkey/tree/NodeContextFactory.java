@@ -400,7 +400,7 @@ public final class NodeContextFactory {
 			if (candidates.isEmpty()) {
 				return null;
 			}
-			Random typeRandom = seedState.snapshot().randomFor(type.hashCode());
+			Random typeRandom = seedState.nextScope().randomFor(type.hashCode());
 			return candidates.get(typeRandom.nextInt(candidates.size()));
 		}
 
