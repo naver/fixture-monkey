@@ -21,7 +21,7 @@ package com.navercorp.fixturemonkey.tree;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
-import java.util.function.Function;
+import java.util.Set;
 
 import org.apiguardian.api.API;
 import org.apiguardian.api.API.Status;
@@ -41,12 +41,12 @@ import com.navercorp.objectfarm.api.type.JvmType;
 
 /**
  * Creates the {@link ContainerSizeResolver}s trees are sized with: from the options, for {@code fixed()} mode, and
- * for a declared size, drawing sizes from the seed.
+ * for a declared size, drawing sizes from the seed. A {@code Set} of an enum or a {@code Map} keyed by an enum is
+ * never sized beyond the constants of the enum.
  */
 @API(since = "1.2.4", status = Status.EXPERIMENTAL)
 public final class ContainerSizeResolverFactory {
-	private static final int DEFAULT_MIN_CONTAINER_SIZE = 0;
-	private static final int DEFAULT_MAX_CONTAINER_SIZE = 3;
+	private static final ArbitraryContainerInfo DEFAULT_BOUNDS = new ArbitraryContainerInfo(0, 3);
 
 	private final SeedState seedState;
 
@@ -61,7 +61,7 @@ public final class ContainerSizeResolverFactory {
 	 * @return a resolver drawing sizes within the bounds from the scope of the container's node
 	 */
 	public ContainerSizeResolver createContainerSizeResolver(ArbitraryContainerInfo containerInfo) {
-		return drawnWithin(containerType -> containerInfo);
+		return new SeededContainerSizeResolver(containerInfo, null);
 	}
 
 	/**
@@ -71,24 +71,7 @@ public final class ContainerSizeResolverFactory {
 	 * same size however the tree was built.
 	 */
 	public ContainerSizeResolver createContainerSizeResolver(@Nullable FixtureMonkeyOptions options) {
-		return drawnWithin(boundsFrom(options));
-	}
-
-	private static ContainerSizeResolver drawnWithin(Function<JvmType, ArbitraryContainerInfo> boundsOf) {
-		return (containerType, scope) -> {
-			ArbitraryContainerInfo bounds = boundsOf.apply(containerType);
-			int minSize = bounds.getElementMinSize();
-			int maxSize = bounds.getElementMaxSize();
-			if (minSize == maxSize) {
-				return minSize;
-			}
-			Random random = SeedPurpose.SIZE.scopeIn(scope).randomFor(stableTypeHash(containerType));
-			return minSize + random.nextInt(maxSize - minSize + 1);
-		};
-	}
-
-	private static int stableTypeHash(JvmType containerType) {
-		return containerType.getRawType().getName().hashCode();
+		return new SeededContainerSizeResolver(DEFAULT_BOUNDS, options);
 	}
 
 	/**
@@ -97,56 +80,76 @@ public final class ContainerSizeResolverFactory {
 	 * constraints (e.g., @Size) when options are available.
 	 */
 	public ContainerSizeResolver createFixedContainerSizeResolver(@Nullable FixtureMonkeyOptions options) {
-		ContainerSizeResolver drawn = drawnWithin(boundsFrom(options));
+		ContainerSizeResolver drawn = new SeededContainerSizeResolver(DEFAULT_BOUNDS, options);
 		SeedScope fixedScope = seedState.scopeAt(0);
 		return (containerType, scope) -> drawn.resolveContainerSize(containerType, fixedScope);
 	}
 
-	private static Function<JvmType, ArbitraryContainerInfo> boundsFrom(@Nullable FixtureMonkeyOptions options) {
-		if (options == null) {
-			return containerType -> new ArbitraryContainerInfo(DEFAULT_MIN_CONTAINER_SIZE, DEFAULT_MAX_CONTAINER_SIZE);
+	private static final class SeededContainerSizeResolver implements ContainerSizeResolver {
+		private final ArbitraryContainerInfo bounds;
+		private final @Nullable FixtureMonkeyOptions options;
+
+		private SeededContainerSizeResolver(ArbitraryContainerInfo bounds, @Nullable FixtureMonkeyOptions options) {
+			this.bounds = bounds;
+			this.options = options;
 		}
-		return containerType -> {
+
+		@Override
+		public int resolveContainerSize(JvmType containerType, SeedScope scope) {
+			ArbitraryContainerInfo sizeBounds = boundsOf(containerType);
+			int minSize = sizeBounds.getElementMinSize();
+			int maxSize = sizeBounds.getElementMaxSize();
+			if (minSize == maxSize) {
+				return minSize;
+			}
+			Random random = SeedPurpose.SIZE.scopeIn(scope).randomFor(stableTypeHash(containerType));
+			return minSize + random.nextInt(maxSize - minSize + 1);
+		}
+
+		private ArbitraryContainerInfo boundsOf(JvmType containerType) {
+			ArbitraryContainerInfo uncapped = options != null ? boundsFromOptions(options, containerType) : bounds;
+			return capToEnumConstants(uncapped, containerType);
+		}
+
+		private static ArbitraryContainerInfo boundsFromOptions(FixtureMonkeyOptions options, JvmType containerType) {
 			Property property = JvmNodePropertyFactory.fromType(containerType);
 			ArbitraryContainerInfoGenerator generator = options.getArbitraryContainerInfoGenerator(property);
-			ArbitraryContainerInfo containerInfo = new ContainerPropertyGeneratorContext(property, null, generator)
-				.getContainerInfo();
+			return new ContainerPropertyGeneratorContext(property, null, generator).getContainerInfo();
+		}
 
-			int minSize = containerInfo.getElementMinSize();
-			int maxSize = containerInfo.getElementMaxSize();
-
-			// Cap size for enum-based containers (EnumMap, EnumSet, Map<Enum,?>, Set<Enum>)
-			Integer enumLimit = getEnumSizeLimit(containerType);
-			if (enumLimit != null) {
-				maxSize = Math.min(maxSize, enumLimit);
-				minSize = Math.min(minSize, maxSize);
+		private static ArbitraryContainerInfo capToEnumConstants(
+			ArbitraryContainerInfo bounds,
+			JvmType containerType
+		) {
+			Integer enumConstants = countEnumConstantsKeyedBy(containerType);
+			if (enumConstants == null || bounds.getElementMaxSize() <= enumConstants) {
+				return bounds;
 			}
-			return new ArbitraryContainerInfo(minSize, maxSize);
-		};
-	}
+			return new ArbitraryContainerInfo(Math.min(bounds.getElementMinSize(), enumConstants), enumConstants);
+		}
 
-	private static @Nullable Integer getEnumSizeLimit(JvmType containerType) {
-		Class<?> rawType = containerType.getRawType();
-		List<? extends JvmType> typeVariables = containerType.getTypeVariables();
-
-		// Map with enum key
-		if (Map.class.isAssignableFrom(rawType) && typeVariables != null && !typeVariables.isEmpty()) {
+		// Only a Set and a Map are capped: the elements of a Set and the keys of a Map are distinct, so an enum
+		// cannot fill them beyond its constants. A List, or the values of a Map, may repeat a constant.
+		// The first type variable is the element type of a Set and the key type of a Map.
+		private static @Nullable Integer countEnumConstantsKeyedBy(JvmType containerType) {
+			Class<?> rawType = containerType.getRawType();
+			if (!Map.class.isAssignableFrom(rawType) && !Set.class.isAssignableFrom(rawType)) {
+				return null;
+			}
+			List<? extends JvmType> typeVariables = containerType.getTypeVariables();
+			if (typeVariables == null || typeVariables.isEmpty()) {
+				return null;
+			}
 			Class<?> keyType = typeVariables.get(0).getRawType();
-			Object[] keyConstants = keyType.getEnumConstants();
-			if (keyType.isEnum() && keyConstants != null) {
-				return keyConstants.length;
+			Object[] constants = keyType.getEnumConstants();
+			if (!keyType.isEnum() || constants == null) {
+				return null;
 			}
+			return constants.length;
 		}
 
-		// Set with enum element
-		if (java.util.Set.class.isAssignableFrom(rawType) && typeVariables != null && !typeVariables.isEmpty()) {
-			Class<?> elementType = typeVariables.get(0).getRawType();
-			Object[] elementConstants = elementType.getEnumConstants();
-			if (elementType.isEnum() && elementConstants != null) {
-				return elementConstants.length;
-			}
+		private static int stableTypeHash(JvmType containerType) {
+			return containerType.getRawType().getName().hashCode();
 		}
-
-		return null;
 	}
 }
