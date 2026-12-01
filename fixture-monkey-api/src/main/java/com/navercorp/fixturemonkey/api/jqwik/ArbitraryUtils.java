@@ -20,35 +20,47 @@ package com.navercorp.fixturemonkey.api.jqwik;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Random;
+import java.util.function.Function;
+import java.util.function.Supplier;
 
 import org.apiguardian.api.API;
 import org.apiguardian.api.API.Status;
+import org.junit.platform.engine.TestDescriptor;
+import org.junit.platform.engine.UniqueId;
+import org.junit.platform.engine.support.descriptor.AbstractTestDescriptor;
 
 import net.jqwik.api.Arbitrary;
 import net.jqwik.api.EdgeCases;
 import net.jqwik.api.RandomGenerator;
+import net.jqwik.engine.execution.lifecycle.CurrentTestDescriptor;
 
 import com.navercorp.fixturemonkey.api.arbitrary.CombinableArbitrary;
+import com.navercorp.fixturemonkey.api.engine.EngineUtils;
 import com.navercorp.fixturemonkey.api.lazy.LazyArbitrary;
+import com.navercorp.fixturemonkey.api.random.Randoms;
 
 @SuppressWarnings("NullableProblems")
 @API(since = "0.6.9", status = Status.MAINTAINED)
 public abstract class ArbitraryUtils {
-	private static final int MAX_CACHED_ARBITRARIES = 500;
-	private static final Map<Arbitrary<?>, Arbitrary<?>> THREAD_SAFE_ARBITRARIES =
-		new LinkedHashMap<Arbitrary<?>, Arbitrary<?>>(MAX_CACHED_ARBITRARIES, 0.75f, true) {
-			@Override
-			protected boolean removeEldestEntry(Map.Entry<Arbitrary<?>, Arbitrary<?>> eldest) {
-				return size() > MAX_CACHED_ARBITRARIES;
-			}
-		};
+	private static final int GENERATION_SIZE = 1000;
+	private static final int MAX_CACHED_GENERATORS = 500;
+	private static final GeneratorCache GENERATORS = new GeneratorCache();
 
+	/**
+	 * Converts {@code arbitrary} to a {@link CombinableArbitrary} that samples it from the random {@link Randoms}
+	 * decides. Unlike {@link #sample(Arbitrary)}, it does not mix in edge cases.
+	 *
+	 * @param arbitrary the arbitrary to sample
+	 * @param <T>       the value type
+	 * @return the combinable arbitrary sampling {@code arbitrary}
+	 */
 	@SuppressWarnings("return")
 	public static <T> CombinableArbitrary<T> toCombinableArbitrary(Arbitrary<T> arbitrary) {
 		return CombinableArbitrary.from(LazyArbitrary.lazy(
 			() -> {
 				if (arbitrary != null) {
-					return threadSafeArbitraryOf(arbitrary).sample();
+					return draw(arbitrary, GENERATORS::withoutEdgeCases);
 				}
 				return null;
 			}
@@ -56,19 +68,24 @@ public abstract class ArbitraryUtils {
 	}
 
 	/**
-	 * Returns the same thread-safe wrapper for the same arbitrary, so jqwik, which caches generators by arbitrary,
-	 * reuses the wrapper's generator instead of building one for every value.
+	 * Samples {@code arbitrary} the way {@link Arbitrary#sample()} does, edge cases included, but from the random
+	 * {@link Randoms} decides instead of jqwik's own.
+	 *
+	 * @param arbitrary the arbitrary to sample
+	 * @param <T>       the value type
+	 * @return the sampled value
 	 */
-	@SuppressWarnings("unchecked")
-	private static <T> Arbitrary<T> threadSafeArbitraryOf(Arbitrary<T> arbitrary) {
-		synchronized (THREAD_SAFE_ARBITRARIES) {
-			Arbitrary<?> wrapper = THREAD_SAFE_ARBITRARIES.get(arbitrary);
-			if (wrapper == null) {
-				wrapper = newThreadSafeArbitrary(arbitrary);
-				THREAD_SAFE_ARBITRARIES.put(arbitrary, wrapper);
-			}
-			return (Arbitrary<T>)wrapper;
-		}
+	public static <T> T sample(Arbitrary<T> arbitrary) {
+		return draw(arbitrary, GENERATORS::withEdgeCases);
+	}
+
+	private static <T> T draw(Arbitrary<T> arbitrary, Function<Arbitrary<T>, RandomGenerator<T>> generatorOf) {
+		Random random = Randoms.current();
+		return inSamplingContext(() -> generatorOf.apply(arbitrary).next(random).value());
+	}
+
+	private static <T> T inSamplingContext(Supplier<T> code) {
+		return EngineUtils.useJqwikEngine() ? JqwikSamplingContext.run(code) : code.get();
 	}
 
 	public static <T> Arbitrary<T> newThreadSafeArbitrary(Arbitrary<T> delegate) {
@@ -89,5 +106,68 @@ public abstract class ArbitraryUtils {
 				return delegate.edgeCases(maxEdgeCases);
 			}
 		};
+	}
+
+	private static final class GeneratorCache {
+		private final Map<Arbitrary<?>, RandomGenerator<?>> plainGenerators = newLruMap();
+		private final Map<Arbitrary<?>, RandomGenerator<?>> edgeCaseGenerators = newLruMap();
+
+		synchronized <T> RandomGenerator<T> withoutEdgeCases(Arbitrary<T> arbitrary) {
+			return getOrCreate(plainGenerators, arbitrary, it -> it.generator(GENERATION_SIZE));
+		}
+
+		synchronized <T> RandomGenerator<T> withEdgeCases(Arbitrary<T> arbitrary) {
+			return getOrCreate(edgeCaseGenerators, arbitrary, it -> it.generator(GENERATION_SIZE, true));
+		}
+
+		@SuppressWarnings("unchecked")
+		private static <T> RandomGenerator<T> getOrCreate(
+			Map<Arbitrary<?>, RandomGenerator<?>> generators,
+			Arbitrary<T> arbitrary,
+			Function<Arbitrary<T>, RandomGenerator<T>> newGenerator
+		) {
+			RandomGenerator<?> generator = generators.get(arbitrary);
+			if (generator == null) {
+				// computeIfAbsent is avoided because creating a generator may cache other generators
+				generator = newGenerator.apply(arbitrary);
+				generators.put(arbitrary, generator);
+			}
+			return (RandomGenerator<T>)generator;
+		}
+
+		private static Map<Arbitrary<?>, RandomGenerator<?>> newLruMap() {
+			return new LinkedHashMap<Arbitrary<?>, RandomGenerator<?>>(MAX_CACHED_GENERATORS, 0.75f, true) {
+				@Override
+				protected boolean removeEldestEntry(Map.Entry<Arbitrary<?>, RandomGenerator<?>> eldest) {
+					return size() > MAX_CACHED_GENERATORS;
+				}
+			};
+		}
+	}
+
+	/**
+	 * Runs sampling the way jqwik samples outside its own lifecycle, since some arbitraries need a test descriptor.
+	 * Kept in its own class so jqwik's engine classes load only when the engine is present.
+	 */
+	private static final class JqwikSamplingContext {
+		private static final TestDescriptor DESCRIPTOR = new AbstractTestDescriptor(
+			UniqueId.root("jqwik", "fixture-monkey-samples"),
+			"Sampling from fixture monkey seed scopes"
+		) {
+			@Override
+			public Type getType() {
+				return Type.TEST;
+			}
+		};
+
+		private JqwikSamplingContext() {
+		}
+
+		static <T> T run(Supplier<T> code) {
+			if (CurrentTestDescriptor.isEmpty()) {
+				return CurrentTestDescriptor.runWithDescriptor(DESCRIPTOR, code);
+			}
+			return code.get();
+		}
 	}
 }

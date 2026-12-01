@@ -23,7 +23,6 @@ import io.kotest.property.Arb
 import io.kotest.property.arbitrary.bigDecimal
 import io.kotest.property.arbitrary.filter
 import io.kotest.property.arbitrary.map
-import io.kotest.property.arbitrary.single
 import org.apiguardian.api.API
 import org.apiguardian.api.API.Status
 import java.math.BigDecimal
@@ -33,13 +32,8 @@ import java.util.function.Predicate
 
 @API(since = "1.1.16", status = Status.EXPERIMENTAL)
 class KotestBigDecimalCombinableArbitrary(
-    private val arb: Arb<BigDecimal> = Arb.bigDecimal()
-) : BigDecimalCombinableArbitrary {
-
-    override fun combined(): BigDecimal = arb.single()
-
-    override fun rawValue(): BigDecimal = this.combined()
-
+    arb: Arb<BigDecimal> = Arb.bigDecimal()
+) : KotestCombinableArbitrary<BigDecimal>(arb), BigDecimalCombinableArbitrary {
     override fun withRange(min: BigDecimal, max: BigDecimal): BigDecimalCombinableArbitrary =
         KotestBigDecimalCombinableArbitrary(
             Arb.bigDecimal().filter { it >= min && it <= max }
@@ -95,9 +89,4 @@ class KotestBigDecimalCombinableArbitrary(
 
     override fun filter(tries: Int, predicate: Predicate<BigDecimal>): BigDecimalCombinableArbitrary =
         KotestBigDecimalCombinableArbitrary(arb.filter(predicate::test))
-
-    override fun clear() {
-    }
-
-    override fun fixed(): Boolean = false
 }

@@ -30,25 +30,14 @@ import net.jqwik.api.Arbitrary;
 import com.navercorp.fixturemonkey.api.arbitrary.BigDecimalCombinableArbitrary;
 
 @API(since = "1.1.16", status = Status.EXPERIMENTAL)
-public final class JqwikBigDecimalCombinableArbitrary implements BigDecimalCombinableArbitrary {
-	private final Arbitrary<BigDecimal> bigDecimalArbitrary;
-
+public final class JqwikBigDecimalCombinableArbitrary extends JqwikCombinableArbitrary<BigDecimal>
+	implements BigDecimalCombinableArbitrary {
 	public JqwikBigDecimalCombinableArbitrary() {
 		this(Arbitraries.bigDecimals());
 	}
 
 	private JqwikBigDecimalCombinableArbitrary(Arbitrary<BigDecimal> bigDecimalArbitrary) {
-		this.bigDecimalArbitrary = bigDecimalArbitrary;
-	}
-
-	@Override
-	public BigDecimal combined() {
-		return this.bigDecimalArbitrary.sample();
-	}
-
-	@Override
-	public BigDecimal rawValue() {
-		return this.combined();
+		super(bigDecimalArbitrary);
 	}
 
 	@Override
@@ -75,7 +64,7 @@ public final class JqwikBigDecimalCombinableArbitrary implements BigDecimalCombi
 	@Override
 	public BigDecimalCombinableArbitrary nonZero() {
 		return new JqwikBigDecimalCombinableArbitrary(
-			this.bigDecimalArbitrary.filter(it -> it.compareTo(BigDecimal.ZERO) != 0)
+			arbitrary().filter(it -> it.compareTo(BigDecimal.ZERO) != 0)
 		);
 	}
 
@@ -101,14 +90,14 @@ public final class JqwikBigDecimalCombinableArbitrary implements BigDecimalCombi
 	@Override
 	public BigDecimalCombinableArbitrary withPrecision(int precision) {
 		return new JqwikBigDecimalCombinableArbitrary(
-			this.bigDecimalArbitrary.map(it -> it.round(new java.math.MathContext(precision)))
+			arbitrary().map(it -> it.round(new java.math.MathContext(precision)))
 		);
 	}
 
 	@Override
 	public BigDecimalCombinableArbitrary withScale(int scale) {
 		return new JqwikBigDecimalCombinableArbitrary(
-			this.bigDecimalArbitrary.map(it -> it.setScale(scale, RoundingMode.HALF_UP))
+			arbitrary().map(it -> it.setScale(scale, RoundingMode.HALF_UP))
 		);
 	}
 
@@ -122,17 +111,7 @@ public final class JqwikBigDecimalCombinableArbitrary implements BigDecimalCombi
 	@Override
 	public BigDecimalCombinableArbitrary stripTrailingZeros() {
 		return new JqwikBigDecimalCombinableArbitrary(
-			this.bigDecimalArbitrary.map(BigDecimal::stripTrailingZeros)
+			arbitrary().map(BigDecimal::stripTrailingZeros)
 		);
-	}
-
-	@Override
-	public void clear() {
-		// ignored
-	}
-
-	@Override
-	public boolean fixed() {
-		return false;
 	}
 }

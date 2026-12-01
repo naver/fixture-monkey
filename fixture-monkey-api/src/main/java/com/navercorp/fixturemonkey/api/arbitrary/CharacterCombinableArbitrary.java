@@ -30,6 +30,9 @@ import org.apiguardian.api.API.Status;
 @API(since = "1.1.16", status = Status.EXPERIMENTAL)
 public interface CharacterCombinableArbitrary extends CombinableArbitrary<Character> {
 	@Override
+	Character combined();
+
+	@Override
 	Character rawValue();
 
 	/**

@@ -38,6 +38,7 @@ import net.jqwik.api.Arbitrary;
 import com.navercorp.fixturemonkey.api.arbitrary.CombinableArbitrary;
 import com.navercorp.fixturemonkey.api.container.DecomposedContainerValueFactory;
 import com.navercorp.fixturemonkey.api.generator.ArbitraryContainerInfo;
+import com.navercorp.fixturemonkey.api.jqwik.ArbitraryUtils;
 import com.navercorp.fixturemonkey.api.lazy.LazyArbitrary;
 import com.navercorp.fixturemonkey.api.property.Property;
 import com.navercorp.fixturemonkey.customizer.CustomizerDirective;
@@ -673,7 +674,7 @@ public final class ManipulatorAnalyzer {
 
 		// Unwrap Arbitrary - sample it to get the actual value
 		if (value instanceof Arbitrary) {
-			value = ((Arbitrary<?>)value).sample();
+			value = ArbitraryUtils.sample((Arbitrary<?>)value);
 			if (value == null) {
 				recordCollisionIfExists(
 					pathExpression,

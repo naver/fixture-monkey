@@ -25,18 +25,12 @@ import io.kotest.property.arbitrary.map
 import io.kotest.property.arbitrary.constant
 import io.kotest.property.arbitrary.choice
 import io.kotest.property.arbitrary.filter
-import io.kotest.property.arbitrary.single
 import java.math.BigDecimal
 import java.math.RoundingMode
 
 class KotestFloatCombinableArbitrary(
-    private val floatArb: Arb<Float> = Arb.float()
-) : FloatCombinableArbitrary {
-
-    override fun combined(): Float = floatArb.single()
-
-    override fun rawValue(): Float = floatArb.single()
-
+    floatArb: Arb<Float> = Arb.float()
+) : KotestCombinableArbitrary<Float>(floatArb), FloatCombinableArbitrary {
     override fun withRange(min: Float, max: Float): FloatCombinableArbitrary {
         return KotestFloatCombinableArbitrary(Arb.float(min, max))
     }
@@ -50,12 +44,12 @@ class KotestFloatCombinableArbitrary(
     }
 
     override fun nonZero(): FloatCombinableArbitrary {
-        return KotestFloatCombinableArbitrary(floatArb.filter { it != 0.0f })
+        return KotestFloatCombinableArbitrary(arb.filter { it != 0.0f })
     }
 
     override fun withPrecision(scale: Int): FloatCombinableArbitrary {
         return KotestFloatCombinableArbitrary(
-            floatArb.map { value ->
+            arb.map { value ->
                 BigDecimal.valueOf(value.toDouble())
                     .setScale(scale, RoundingMode.HALF_UP)
                     .toFloat()
@@ -64,7 +58,7 @@ class KotestFloatCombinableArbitrary(
     }
 
     override fun finite(): FloatCombinableArbitrary {
-        return KotestFloatCombinableArbitrary(floatArb.filter { it.isFinite() })
+        return KotestFloatCombinableArbitrary(arb.filter { it.isFinite() })
     }
 
     override fun infinite(): FloatCombinableArbitrary {
@@ -95,7 +89,7 @@ class KotestFloatCombinableArbitrary(
     override fun withSpecialValue(special: Float): FloatCombinableArbitrary {
         return KotestFloatCombinableArbitrary(
             Arb.choice(
-                floatArb,
+                arb,
                 Arb.constant(special)
             )
         )
@@ -104,7 +98,7 @@ class KotestFloatCombinableArbitrary(
     override fun withStandardSpecialValues(): FloatCombinableArbitrary {
         return KotestFloatCombinableArbitrary(
             Arb.choice(
-                floatArb,
+                arb,
                 Arb.constant(Float.NaN),
                 Arb.constant(Float.MIN_VALUE),
                 Arb.constant(Float.MIN_VALUE), // MIN_NORMAL doesn't exist in Kotlin
@@ -113,10 +107,4 @@ class KotestFloatCombinableArbitrary(
             )
         )
     }
-
-    override fun clear() {
-        // No-op for Kotest
-    }
-
-    override fun fixed(): Boolean = false
 }

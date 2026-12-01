@@ -32,6 +32,9 @@ public interface StringCombinableArbitrary extends CombinableArbitrary<String> {
 	int STRING_DEFAULT_MAX_LENGTH = 100;
 
 	@Override
+	String combined();
+
+	@Override
 	String rawValue();
 
 	StringCombinableArbitrary withLength(int min, int max);

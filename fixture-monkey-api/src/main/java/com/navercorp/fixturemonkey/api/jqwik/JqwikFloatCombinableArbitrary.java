@@ -27,20 +27,14 @@ import net.jqwik.api.Arbitrary;
 import com.navercorp.fixturemonkey.api.arbitrary.FloatCombinableArbitrary;
 
 @API(since = "1.1.16", status = Status.EXPERIMENTAL)
-public final class JqwikFloatCombinableArbitrary implements FloatCombinableArbitrary {
-	private final Arbitrary<Float> floatArbitrary;
-
+public final class JqwikFloatCombinableArbitrary extends JqwikCombinableArbitrary<Float>
+	implements FloatCombinableArbitrary {
 	public JqwikFloatCombinableArbitrary() {
-		this.floatArbitrary = Arbitraries.floats();
+		super(Arbitraries.floats());
 	}
 
 	private JqwikFloatCombinableArbitrary(Arbitrary<Float> floatArbitrary) {
-		this.floatArbitrary = floatArbitrary;
-	}
-
-	@Override
-	public Float rawValue() {
-		return this.floatArbitrary.sample();
+		super(floatArbitrary);
 	}
 
 	@Override
@@ -123,7 +117,7 @@ public final class JqwikFloatCombinableArbitrary implements FloatCombinableArbit
 	@Override
 	public FloatCombinableArbitrary withSpecialValue(float special) {
 		return new JqwikFloatCombinableArbitrary(
-			Arbitraries.oneOf(this.floatArbitrary, Arbitraries.of(special))
+			Arbitraries.oneOf(arbitrary(), Arbitraries.of(special))
 		);
 	}
 
@@ -131,7 +125,7 @@ public final class JqwikFloatCombinableArbitrary implements FloatCombinableArbit
 	public FloatCombinableArbitrary withStandardSpecialValues() {
 		return new JqwikFloatCombinableArbitrary(
 			Arbitraries.oneOf(
-				this.floatArbitrary,
+				arbitrary(),
 				Arbitraries.of(
 					Float.NaN,
 					Float.MIN_VALUE,
@@ -141,20 +135,5 @@ public final class JqwikFloatCombinableArbitrary implements FloatCombinableArbit
 				)
 			)
 		);
-	}
-
-	@Override
-	public void clear() {
-		// ignored
-	}
-
-	@Override
-	public boolean fixed() {
-		return false;
-	}
-
-	@Override
-	public Float combined() {
-		return this.floatArbitrary.sample();
 	}
 }

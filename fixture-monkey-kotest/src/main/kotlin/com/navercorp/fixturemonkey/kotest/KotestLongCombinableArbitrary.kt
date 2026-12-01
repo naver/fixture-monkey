@@ -25,17 +25,12 @@ import io.kotest.property.arbitrary.long
 import io.kotest.property.arbitrary.map
 import io.kotest.property.arbitrary.negativeLong
 import io.kotest.property.arbitrary.positiveLong
-import io.kotest.property.arbitrary.single
 import org.apiguardian.api.API
 import org.apiguardian.api.API.Status
 import java.util.function.Predicate
 
 @API(since = "1.1.16", status = Status.EXPERIMENTAL)
-class KotestLongCombinableArbitrary(private val arb: Arb<Long> = Arb.long()) : LongCombinableArbitrary {
-    override fun combined(): Long = arb.single()
-
-    override fun rawValue(): Long = this.combined()
-
+class KotestLongCombinableArbitrary(arb: Arb<Long> = Arb.long()) : KotestCombinableArbitrary<Long>(arb), LongCombinableArbitrary {
     override fun withRange(min: Long, max: Long): LongCombinableArbitrary =
         KotestLongCombinableArbitrary(Arb.long(min..max))
 
@@ -57,11 +52,6 @@ class KotestLongCombinableArbitrary(private val arb: Arb<Long> = Arb.long()) : L
 
     override fun filter(tries: Int, predicate: Predicate<Long>): LongCombinableArbitrary =
         KotestLongCombinableArbitrary(Arb.long().filter(predicate::test))
-
-    override fun clear() {
-    }
-
-    override fun fixed(): Boolean = false
 
     companion object {
         private fun toEven(value: Long): Long = value and -2L

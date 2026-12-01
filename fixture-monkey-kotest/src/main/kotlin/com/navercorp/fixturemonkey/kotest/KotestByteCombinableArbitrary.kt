@@ -22,17 +22,12 @@ import com.navercorp.fixturemonkey.api.arbitrary.ByteCombinableArbitrary
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.byte
 import io.kotest.property.arbitrary.filter
-import io.kotest.property.arbitrary.single
 import org.apiguardian.api.API
 import org.apiguardian.api.API.Status
 import java.util.function.Predicate
 
 @API(since = "1.1.15", status = Status.EXPERIMENTAL)
-class KotestByteCombinableArbitrary(private val arb: Arb<Byte> = Arb.byte()) : ByteCombinableArbitrary {
-    override fun combined(): Byte = arb.single()
-
-    override fun rawValue(): Byte = this.combined()
-
+class KotestByteCombinableArbitrary(arb: Arb<Byte> = Arb.byte()) : KotestCombinableArbitrary<Byte>(arb), ByteCombinableArbitrary {
     override fun withRange(min: Byte, max: Byte): ByteCombinableArbitrary =
         KotestByteCombinableArbitrary(Arb.byte().filter { it in min..max })
 
@@ -53,9 +48,4 @@ class KotestByteCombinableArbitrary(private val arb: Arb<Byte> = Arb.byte()) : B
 
     override fun filter(tries: Int, predicate: Predicate<Byte>): ByteCombinableArbitrary =
         KotestByteCombinableArbitrary(Arb.byte().filter(predicate::test))
-
-    override fun clear() {
-    }
-
-    override fun fixed(): Boolean = false
 }

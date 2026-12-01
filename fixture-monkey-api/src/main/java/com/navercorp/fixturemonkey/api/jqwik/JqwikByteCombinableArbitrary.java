@@ -27,25 +27,14 @@ import net.jqwik.api.Arbitrary;
 import com.navercorp.fixturemonkey.api.arbitrary.ByteCombinableArbitrary;
 
 @API(since = "1.1.15", status = Status.EXPERIMENTAL)
-public final class JqwikByteCombinableArbitrary implements ByteCombinableArbitrary {
-	private final Arbitrary<Byte> byteArbitrary;
-
+public final class JqwikByteCombinableArbitrary extends JqwikCombinableArbitrary<Byte>
+	implements ByteCombinableArbitrary {
 	public JqwikByteCombinableArbitrary() {
 		this(Arbitraries.bytes());
 	}
 
 	private JqwikByteCombinableArbitrary(Arbitrary<Byte> byteArbitrary) {
-		this.byteArbitrary = byteArbitrary;
-	}
-
-	@Override
-	public Byte combined() {
-		return this.byteArbitrary.sample();
-	}
-
-	@Override
-	public Byte rawValue() {
-		return this.combined();
+		super(byteArbitrary);
 	}
 
 	@Override
@@ -78,15 +67,5 @@ public final class JqwikByteCombinableArbitrary implements ByteCombinableArbitra
 	@Override
 	public ByteCombinableArbitrary ascii() {
 		return new JqwikByteCombinableArbitrary(Arbitraries.bytes().between((byte)0, (byte)127));
-	}
-
-	@Override
-	public void clear() {
-		// ignored
-	}
-
-	@Override
-	public boolean fixed() {
-		return false;
 	}
 }

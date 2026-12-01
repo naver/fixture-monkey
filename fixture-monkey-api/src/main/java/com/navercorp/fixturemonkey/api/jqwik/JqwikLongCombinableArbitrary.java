@@ -27,25 +27,14 @@ import net.jqwik.api.Arbitrary;
 import com.navercorp.fixturemonkey.api.arbitrary.LongCombinableArbitrary;
 
 @API(since = "1.1.16", status = Status.EXPERIMENTAL)
-public final class JqwikLongCombinableArbitrary implements LongCombinableArbitrary {
-	private final Arbitrary<Long> longArbitrary;
-
+public final class JqwikLongCombinableArbitrary extends JqwikCombinableArbitrary<Long>
+	implements LongCombinableArbitrary {
 	public JqwikLongCombinableArbitrary() {
 		this(Arbitraries.longs());
 	}
 
 	private JqwikLongCombinableArbitrary(Arbitrary<Long> longArbitrary) {
-		this.longArbitrary = longArbitrary;
-	}
-
-	@Override
-	public Long combined() {
-		return this.longArbitrary.sample();
-	}
-
-	@Override
-	public Long rawValue() {
-		return this.combined();
+		super(longArbitrary);
 	}
 
 	@Override
@@ -91,16 +80,6 @@ public final class JqwikLongCombinableArbitrary implements LongCombinableArbitra
 		return new JqwikLongCombinableArbitrary(
 			Arbitraries.longs().map(it -> toMultipleOf(it, divisor))
 		);
-	}
-
-	@Override
-	public void clear() {
-		// ignored
-	}
-
-	@Override
-	public boolean fixed() {
-		return false;
 	}
 
 	private static long toEven(long value) {

@@ -26,6 +26,7 @@ import org.jspecify.annotations.Nullable;
 
 import net.jqwik.api.Arbitrary;
 
+import com.navercorp.fixturemonkey.api.jqwik.ArbitraryUtils;
 import com.navercorp.fixturemonkey.api.lazy.LazyArbitrary;
 import com.navercorp.fixturemonkey.planner.LazyValueHolder;
 
@@ -83,7 +84,7 @@ final class LazyResolver {
 		Object value = lazyArbitrary.getValue();
 		lazyArbitrary.clear();
 		if (value instanceof Arbitrary) {
-			return ((Arbitrary<?>)value).sample();
+			return ArbitraryUtils.sample((Arbitrary<?>)value);
 		}
 		return value;
 	}

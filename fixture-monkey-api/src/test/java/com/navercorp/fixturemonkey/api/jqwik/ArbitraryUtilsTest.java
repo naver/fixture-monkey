@@ -63,6 +63,19 @@ class ArbitraryUtilsTest {
 		then(actual).isEqualTo(expected);
 	}
 
+	@Test
+	void sampleSamplesSameValuesAsJqwikSample() {
+		// given
+		Arbitrary<Integer> arbitrary = Arbitraries.integers();
+		List<Integer> expected = sampleWithSeed(arbitrary::sample);
+
+		// when
+		List<Integer> actual = sampleWithSeed(() -> ArbitraryUtils.sample(arbitrary));
+
+		// then
+		then(actual).isEqualTo(expected);
+	}
+
 	private static <T> List<T> sampleWithSeed(Supplier<T> sampler) {
 		Randoms.newGlobalSeed(SEED);
 		return IntStream.range(0, SAMPLE_SIZE).mapToObj(i -> sampler.get()).collect(Collectors.toList());

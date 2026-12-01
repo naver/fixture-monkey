@@ -20,9 +20,13 @@ package com.navercorp.fixturemonkey.api.arbitrary;
 
 import static org.assertj.core.api.BDDAssertions.then;
 
+import java.util.List;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
+
+import com.navercorp.fixturemonkey.api.random.Randoms;
 
 class LongCombinableArbitraryTest {
 	@Test
@@ -32,6 +36,20 @@ class LongCombinableArbitraryTest {
 
 		// then
 		then(actual).isInstanceOf(Long.class);
+	}
+
+	@Test
+	void combinedDrawsEdgeCases() {
+		// given
+		Randoms.newGlobalSeed(20261201L);
+
+		// when
+		List<Long> actual = IntStream.range(0, 2000)
+			.mapToObj(i -> CombinableArbitrary.longs().combined())
+			.collect(Collectors.toList());
+
+		// then
+		then(actual).contains(Long.MIN_VALUE, Long.MAX_VALUE, 0L);
 	}
 
 	@Test
