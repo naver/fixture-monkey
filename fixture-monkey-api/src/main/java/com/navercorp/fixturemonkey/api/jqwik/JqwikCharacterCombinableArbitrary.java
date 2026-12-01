@@ -27,20 +27,14 @@ import net.jqwik.api.Arbitrary;
 import com.navercorp.fixturemonkey.api.arbitrary.CharacterCombinableArbitrary;
 
 @API(since = "1.1.16", status = Status.EXPERIMENTAL)
-public final class JqwikCharacterCombinableArbitrary implements CharacterCombinableArbitrary {
-	private final Arbitrary<Character> characterArbitrary;
-
+public final class JqwikCharacterCombinableArbitrary extends JqwikCombinableArbitrary<Character>
+	implements CharacterCombinableArbitrary {
 	public JqwikCharacterCombinableArbitrary() {
-		this.characterArbitrary = Arbitraries.chars();
+		super(Arbitraries.chars());
 	}
 
 	private JqwikCharacterCombinableArbitrary(Arbitrary<Character> characterArbitrary) {
-		this.characterArbitrary = characterArbitrary;
-	}
-
-	@Override
-	public Character rawValue() {
-		return this.characterArbitrary.sample();
+		super(characterArbitrary);
 	}
 
 	@Override
@@ -114,20 +108,5 @@ public final class JqwikCharacterCombinableArbitrary implements CharacterCombina
 		return new JqwikCharacterCombinableArbitrary(
 			Arbitraries.of(' ', '\t', '\n', '\r', '\f')
 		);
-	}
-
-	@Override
-	public void clear() {
-		// ignored
-	}
-
-	@Override
-	public boolean fixed() {
-		return false;
-	}
-
-	@Override
-	public Character combined() {
-		return this.characterArbitrary.sample();
 	}
 }

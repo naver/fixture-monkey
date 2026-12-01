@@ -27,25 +27,14 @@ import net.jqwik.api.Arbitrary;
 import com.navercorp.fixturemonkey.api.arbitrary.IntegerCombinableArbitrary;
 
 @API(since = "1.1.12", status = Status.EXPERIMENTAL)
-public final class JqwikIntegerCombinableArbitrary implements IntegerCombinableArbitrary {
-	private final Arbitrary<Integer> integerArbitrary;
-
+public final class JqwikIntegerCombinableArbitrary extends JqwikCombinableArbitrary<Integer>
+	implements IntegerCombinableArbitrary {
 	public JqwikIntegerCombinableArbitrary() {
-		this.integerArbitrary = Arbitraries.integers();
+		super(Arbitraries.integers());
 	}
 
 	private JqwikIntegerCombinableArbitrary(Arbitrary<Integer> integerArbitrary) {
-		this.integerArbitrary = integerArbitrary;
-	}
-
-	@Override
-	public Integer combined() {
-		return this.integerArbitrary.sample();
-	}
-
-	@Override
-	public Integer rawValue() {
-		return this.combined();
+		super(integerArbitrary);
 	}
 
 	@Override
@@ -73,15 +62,5 @@ public final class JqwikIntegerCombinableArbitrary implements IntegerCombinableA
 	@Override
 	public IntegerCombinableArbitrary odd() {
 		return new JqwikIntegerCombinableArbitrary(Arbitraries.integers().filter(it -> it % 2 != 0));
-	}
-
-	@Override
-	public void clear() {
-		// ignored
-	}
-
-	@Override
-	public boolean fixed() {
-		return false;
 	}
 }

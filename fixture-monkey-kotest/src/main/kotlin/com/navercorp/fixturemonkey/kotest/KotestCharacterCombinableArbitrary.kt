@@ -25,19 +25,14 @@ import io.kotest.property.arbitrary.filter
 import io.kotest.property.arbitrary.int
 import io.kotest.property.arbitrary.map
 import io.kotest.property.arbitrary.of
-import io.kotest.property.arbitrary.single
 import org.apiguardian.api.API
 import org.apiguardian.api.API.Status
 import java.util.function.Predicate
 
 @API(since = "1.1.16", status = Status.EXPERIMENTAL)
 class KotestCharacterCombinableArbitrary(
-    private val arb: Arb<Char> = DEFAULT_CHAR_ARB
-) : CharacterCombinableArbitrary {
-    override fun combined(): Char = arb.single()
-
-    override fun rawValue(): Char = this.combined()
-
+    arb: Arb<Char> = DEFAULT_CHAR_ARB
+) : KotestCombinableArbitrary<Char>(arb), CharacterCombinableArbitrary {
     override fun withRange(min: Char, max: Char): CharacterCombinableArbitrary =
         KotestCharacterCombinableArbitrary(charRange(min, max))
 
@@ -70,11 +65,6 @@ class KotestCharacterCombinableArbitrary(
 
     override fun filter(tries: Int, predicate: Predicate<Char>): CharacterCombinableArbitrary =
         KotestCharacterCombinableArbitrary(arb.filter { predicate.test(it) })
-
-    override fun clear() {
-    }
-
-    override fun fixed(): Boolean = false
 
     companion object {
         private val DEFAULT_CHAR_ARB: Arb<Char> = charRange(Char.MIN_VALUE, Char.MAX_VALUE)

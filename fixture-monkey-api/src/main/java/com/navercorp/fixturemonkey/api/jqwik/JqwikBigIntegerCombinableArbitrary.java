@@ -29,27 +29,16 @@ import net.jqwik.api.Arbitrary;
 import com.navercorp.fixturemonkey.api.arbitrary.BigIntegerCombinableArbitrary;
 
 @API(since = "1.1.16", status = Status.EXPERIMENTAL)
-public final class JqwikBigIntegerCombinableArbitrary implements BigIntegerCombinableArbitrary {
+public final class JqwikBigIntegerCombinableArbitrary extends JqwikCombinableArbitrary<BigInteger>
+	implements BigIntegerCombinableArbitrary {
 	private static final BigInteger TWO = BigInteger.valueOf(2);
-
-	private final Arbitrary<BigInteger> bigIntegerArbitrary;
 
 	public JqwikBigIntegerCombinableArbitrary() {
 		this(Arbitraries.bigIntegers());
 	}
 
 	private JqwikBigIntegerCombinableArbitrary(Arbitrary<BigInteger> bigIntegerArbitrary) {
-		this.bigIntegerArbitrary = bigIntegerArbitrary;
-	}
-
-	@Override
-	public BigInteger combined() {
-		return this.bigIntegerArbitrary.sample();
-	}
-
-	@Override
-	public BigInteger rawValue() {
-		return this.combined();
+		super(bigIntegerArbitrary);
 	}
 
 	@Override
@@ -76,7 +65,7 @@ public final class JqwikBigIntegerCombinableArbitrary implements BigIntegerCombi
 	@Override
 	public BigIntegerCombinableArbitrary nonZero() {
 		return new JqwikBigIntegerCombinableArbitrary(
-			this.bigIntegerArbitrary.filter(it -> !it.equals(BigInteger.ZERO))
+			arbitrary().filter(it -> !it.equals(BigInteger.ZERO))
 		);
 	}
 
@@ -127,15 +116,5 @@ public final class JqwikBigIntegerCombinableArbitrary implements BigIntegerCombi
 				.between(BigInteger.valueOf(2), BigInteger.valueOf(1000))
 				.filter(it -> it.isProbablePrime(10))
 		);
-	}
-
-	@Override
-	public void clear() {
-		// ignored
-	}
-
-	@Override
-	public boolean fixed() {
-		return false;
 	}
 }

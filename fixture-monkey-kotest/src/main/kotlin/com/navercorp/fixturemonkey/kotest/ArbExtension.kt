@@ -22,6 +22,7 @@ package com.navercorp.fixturemonkey.kotest
 
 import com.navercorp.fixturemonkey.ArbitraryBuilder
 import com.navercorp.fixturemonkey.FixtureMonkey
+import com.navercorp.fixturemonkey.api.random.Randoms
 import com.navercorp.fixturemonkey.api.property.PropertySelector
 import com.navercorp.fixturemonkey.kotlin.KotlinTypeDefaultArbitraryBuilder
 import com.navercorp.fixturemonkey.kotlin.giveMeKotlinBuilder
@@ -29,6 +30,7 @@ import com.navercorp.fixturemonkey.kotlin.giveMeOne
 import com.navercorp.fixturemonkey.kotlin.propertyExpressionGenerator
 import com.navercorp.fixturemonkey.kotlin.type.toTypeReference
 import io.kotest.property.Arb
+import io.kotest.property.RandomSource
 import io.kotest.property.arbitrary.arbitrary
 import io.kotest.property.arbitrary.single
 import java.util.function.Supplier
@@ -58,14 +60,16 @@ inline fun <reified T> FixtureMonkey.giveMeArb(crossinline applyBuilder: KotlinT
 
 fun <T : Any?> ArbitraryBuilder<T>.setArb(expression: String, arb: Arb<Any>): ArbitraryBuilder<T> = this.set(
     expression,
-    Supplier { arb.single() }
+    Supplier { arb.sampleInScope() }
 )
 
 fun <T : Any?> ArbitraryBuilder<T>.setArb(propertySelector: PropertySelector, arb: Arb<Any>): ArbitraryBuilder<T> =
     this.set(
         propertySelector,
-        Supplier { arb.single() }
+        Supplier { arb.sampleInScope() }
     )
 
 fun <T : Any?> ArbitraryBuilder<T>.setArb(p: KProperty1<T, Any?>, arb: Arb<Any>): ArbitraryBuilder<T> =
-    this.set(propertyExpressionGenerator(p), Supplier { arb.single() })
+    this.set(propertyExpressionGenerator(p), Supplier { arb.sampleInScope() })
+
+internal fun <T> Arb<T>.sampleInScope(): T = single(RandomSource.seeded(Randoms.current().nextLong()))

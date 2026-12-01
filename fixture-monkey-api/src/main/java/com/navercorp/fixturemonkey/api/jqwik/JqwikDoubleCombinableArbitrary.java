@@ -30,20 +30,14 @@ import net.jqwik.api.Arbitrary;
 import com.navercorp.fixturemonkey.api.arbitrary.DoubleCombinableArbitrary;
 
 @API(since = "1.1.16", status = Status.EXPERIMENTAL)
-public final class JqwikDoubleCombinableArbitrary implements DoubleCombinableArbitrary {
-	private final Arbitrary<Double> doubleArbitrary;
-
+public final class JqwikDoubleCombinableArbitrary extends JqwikCombinableArbitrary<Double>
+	implements DoubleCombinableArbitrary {
 	public JqwikDoubleCombinableArbitrary() {
-		this.doubleArbitrary = Arbitraries.doubles();
+		super(Arbitraries.doubles());
 	}
 
 	private JqwikDoubleCombinableArbitrary(Arbitrary<Double> doubleArbitrary) {
-		this.doubleArbitrary = doubleArbitrary;
-	}
-
-	@Override
-	public Double rawValue() {
-		return this.doubleArbitrary.sample();
+		super(doubleArbitrary);
 	}
 
 	@Override
@@ -77,7 +71,7 @@ public final class JqwikDoubleCombinableArbitrary implements DoubleCombinableArb
 	@Override
 	public DoubleCombinableArbitrary withPrecision(int scale) {
 		return new JqwikDoubleCombinableArbitrary(
-			this.doubleArbitrary.map(d -> BigDecimal.valueOf(d)
+			arbitrary().map(d -> BigDecimal.valueOf(d)
 				.setScale(scale, RoundingMode.HALF_UP)
 				.doubleValue())
 		);
@@ -128,7 +122,7 @@ public final class JqwikDoubleCombinableArbitrary implements DoubleCombinableArb
 	@Override
 	public DoubleCombinableArbitrary withSpecialValue(double special) {
 		return new JqwikDoubleCombinableArbitrary(
-			Arbitraries.oneOf(this.doubleArbitrary, Arbitraries.of(special))
+			Arbitraries.oneOf(arbitrary(), Arbitraries.of(special))
 		);
 	}
 
@@ -136,7 +130,7 @@ public final class JqwikDoubleCombinableArbitrary implements DoubleCombinableArb
 	public DoubleCombinableArbitrary withStandardSpecialValues() {
 		return new JqwikDoubleCombinableArbitrary(
 			Arbitraries.oneOf(
-				this.doubleArbitrary,
+				arbitrary(),
 				Arbitraries.of(
 					Double.NaN,
 					Double.MIN_VALUE,
@@ -146,20 +140,5 @@ public final class JqwikDoubleCombinableArbitrary implements DoubleCombinableArb
 				)
 			)
 		);
-	}
-
-	@Override
-	public void clear() {
-		// ignored
-	}
-
-	@Override
-	public boolean fixed() {
-		return false;
-	}
-
-	@Override
-	public Double combined() {
-		return this.doubleArbitrary.sample();
 	}
 }

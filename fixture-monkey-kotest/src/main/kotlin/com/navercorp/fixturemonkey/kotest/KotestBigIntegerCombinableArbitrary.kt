@@ -25,7 +25,6 @@ import io.kotest.property.arbitrary.constant
 import io.kotest.property.arbitrary.int
 import io.kotest.property.arbitrary.map
 import io.kotest.property.arbitrary.filter
-import io.kotest.property.arbitrary.single
 import org.apiguardian.api.API
 import org.apiguardian.api.API.Status
 import java.math.BigInteger
@@ -33,13 +32,8 @@ import java.util.function.Predicate
 
 @API(since = "1.1.16", status = Status.EXPERIMENTAL)
 class KotestBigIntegerCombinableArbitrary(
-    private val arb: Arb<BigInteger> = Arb.bigInt(maxNumBits = DEFAULT_MAX_NUM_BITS)
-) : BigIntegerCombinableArbitrary {
-
-    override fun combined(): BigInteger = arb.single()
-
-    override fun rawValue(): BigInteger = this.combined()
-
+    arb: Arb<BigInteger> = Arb.bigInt(maxNumBits = DEFAULT_MAX_NUM_BITS)
+) : KotestCombinableArbitrary<BigInteger>(arb), BigIntegerCombinableArbitrary {
     override fun withRange(min: BigInteger, max: BigInteger): BigIntegerCombinableArbitrary =
         KotestBigIntegerCombinableArbitrary(bigIntegersInRange(min, max))
 
@@ -96,11 +90,6 @@ class KotestBigIntegerCombinableArbitrary(
 
     override fun filter(tries: Int, predicate: Predicate<BigInteger>): BigIntegerCombinableArbitrary =
         KotestBigIntegerCombinableArbitrary(arb.filter(predicate::test))
-
-    override fun clear() {
-    }
-
-    override fun fixed(): Boolean = false
 
     companion object {
         private const val DEFAULT_MAX_NUM_BITS = 32

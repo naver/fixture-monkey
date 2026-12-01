@@ -25,7 +25,6 @@ import io.kotest.property.arbitrary.map
 import io.kotest.property.arbitrary.constant
 import io.kotest.property.arbitrary.choice
 import io.kotest.property.arbitrary.filter
-import io.kotest.property.arbitrary.single
 import org.apiguardian.api.API
 import org.apiguardian.api.API.Status
 import java.math.BigDecimal
@@ -33,13 +32,8 @@ import java.math.RoundingMode
 
 @API(since = "1.1.16", status = Status.EXPERIMENTAL)
 class KotestDoubleCombinableArbitrary(
-    private val doubleArb: Arb<Double> = Arb.double()
-) : DoubleCombinableArbitrary {
-
-    override fun combined(): Double = doubleArb.single()
-
-    override fun rawValue(): Double = doubleArb.single()
-
+    doubleArb: Arb<Double> = Arb.double()
+) : KotestCombinableArbitrary<Double>(doubleArb), DoubleCombinableArbitrary {
     override fun withRange(min: Double, max: Double): DoubleCombinableArbitrary {
         return KotestDoubleCombinableArbitrary(Arb.double(min, max))
     }
@@ -53,12 +47,12 @@ class KotestDoubleCombinableArbitrary(
     }
 
     override fun nonZero(): DoubleCombinableArbitrary {
-        return KotestDoubleCombinableArbitrary(doubleArb.filter { it != 0.0 })
+        return KotestDoubleCombinableArbitrary(arb.filter { it != 0.0 })
     }
 
     override fun withPrecision(scale: Int): DoubleCombinableArbitrary {
         return KotestDoubleCombinableArbitrary(
-            doubleArb.map { value ->
+            arb.map { value ->
                 BigDecimal.valueOf(value)
                     .setScale(scale, RoundingMode.HALF_UP)
                     .toDouble()
@@ -67,7 +61,7 @@ class KotestDoubleCombinableArbitrary(
     }
 
     override fun finite(): DoubleCombinableArbitrary {
-        return KotestDoubleCombinableArbitrary(doubleArb.filter { it.isFinite() })
+        return KotestDoubleCombinableArbitrary(arb.filter { it.isFinite() })
     }
 
     override fun infinite(): DoubleCombinableArbitrary {
@@ -98,7 +92,7 @@ class KotestDoubleCombinableArbitrary(
     override fun withSpecialValue(special: Double): DoubleCombinableArbitrary {
         return KotestDoubleCombinableArbitrary(
             Arb.choice(
-                doubleArb,
+                arb,
                 Arb.constant(special)
             )
         )
@@ -107,7 +101,7 @@ class KotestDoubleCombinableArbitrary(
     override fun withStandardSpecialValues(): DoubleCombinableArbitrary {
         return KotestDoubleCombinableArbitrary(
             Arb.choice(
-                doubleArb,
+                arb,
                 Arb.constant(Double.NaN),
                 Arb.constant(Double.MIN_VALUE),
                 Arb.constant(Double.MIN_VALUE), // MIN_NORMAL doesn't exist in Kotlin
@@ -116,10 +110,4 @@ class KotestDoubleCombinableArbitrary(
             )
         )
     }
-
-    override fun clear() {
-        // No-op for Kotest
-    }
-
-    override fun fixed(): Boolean = false
 }

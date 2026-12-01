@@ -27,25 +27,14 @@ import net.jqwik.api.Arbitrary;
 import com.navercorp.fixturemonkey.api.arbitrary.ShortCombinableArbitrary;
 
 @API(since = "1.1.16", status = Status.EXPERIMENTAL)
-public final class JqwikShortCombinableArbitrary implements ShortCombinableArbitrary {
-	private final Arbitrary<Short> shortArbitrary;
-
+public final class JqwikShortCombinableArbitrary extends JqwikCombinableArbitrary<Short>
+	implements ShortCombinableArbitrary {
 	public JqwikShortCombinableArbitrary() {
 		this(Arbitraries.shorts());
 	}
 
 	private JqwikShortCombinableArbitrary(Arbitrary<Short> shortArbitrary) {
-		this.shortArbitrary = shortArbitrary;
-	}
-
-	@Override
-	public Short combined() {
-		return this.shortArbitrary.sample();
-	}
-
-	@Override
-	public Short rawValue() {
-		return this.combined();
+		super(shortArbitrary);
 	}
 
 	@Override
@@ -67,25 +56,25 @@ public final class JqwikShortCombinableArbitrary implements ShortCombinableArbit
 
 	@Override
 	public ShortCombinableArbitrary even() {
-		return new JqwikShortCombinableArbitrary(this.shortArbitrary.map(it -> (short)(it & ~1)));
+		return new JqwikShortCombinableArbitrary(arbitrary().map(it -> (short)(it & ~1)));
 	}
 
 	@Override
 	public ShortCombinableArbitrary odd() {
-		return new JqwikShortCombinableArbitrary(this.shortArbitrary.map(it -> (short)(it | 1)));
+		return new JqwikShortCombinableArbitrary(arbitrary().map(it -> (short)(it | 1)));
 	}
 
 	@Override
 	public ShortCombinableArbitrary nonZero() {
 		return new JqwikShortCombinableArbitrary(
-			this.shortArbitrary.map(JqwikShortCombinableArbitrary::ensureNonZero)
+			arbitrary().map(JqwikShortCombinableArbitrary::ensureNonZero)
 		);
 	}
 
 	@Override
 	public ShortCombinableArbitrary multipleOf(short value) {
 		return new JqwikShortCombinableArbitrary(
-			this.shortArbitrary.map(it -> toMultipleOf(it, value))
+			arbitrary().map(it -> toMultipleOf(it, value))
 		);
 	}
 
@@ -122,16 +111,6 @@ public final class JqwikShortCombinableArbitrary implements ShortCombinableArbit
 	@Override
 	public ShortCombinableArbitrary minute() {
 		return new JqwikShortCombinableArbitrary(Arbitraries.shorts().between((short)0, (short)59));
-	}
-
-	@Override
-	public void clear() {
-		// ignored
-	}
-
-	@Override
-	public boolean fixed() {
-		return false;
 	}
 
 	private static short ensureNonZero(short value) {

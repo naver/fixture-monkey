@@ -23,7 +23,6 @@ import java.util.function.Predicate;
 
 import org.apiguardian.api.API;
 import org.apiguardian.api.API.Status;
-import org.jspecify.annotations.Nullable;
 
 import net.jqwik.api.Arbitraries;
 import net.jqwik.api.Arbitrary;
@@ -32,50 +31,32 @@ import net.jqwik.api.arbitraries.ListArbitrary;
 import com.navercorp.fixturemonkey.api.arbitrary.StringCombinableArbitrary;
 
 @API(since = "1.1.12", status = Status.EXPERIMENTAL)
-public final class JqwikStringCombinableArbitrary implements StringCombinableArbitrary {
+public final class JqwikStringCombinableArbitrary extends JqwikCombinableArbitrary<String>
+	implements StringCombinableArbitrary {
 	private final Arbitrary<Character> characterArbitrary;
-	@Nullable
-	private Integer minSize = null;
-	@Nullable
-	private Integer maxSize = null;
 
 	public JqwikStringCombinableArbitrary() {
-		this.characterArbitrary = Arbitraries.chars();
+		this(Arbitraries.chars());
 	}
 
 	private JqwikStringCombinableArbitrary(Arbitrary<Character> characterArbitrary) {
+		this(characterArbitrary, characterArbitrary.list());
+	}
+
+	private JqwikStringCombinableArbitrary(
+		Arbitrary<Character> characterArbitrary,
+		ListArbitrary<Character> characterListArbitrary
+	) {
+		super(characterListArbitrary.map(JqwikStringCombinableArbitrary::join));
 		this.characterArbitrary = characterArbitrary;
 	}
 
 	@Override
-	public String combined() {
-		ListArbitrary<Character> characterListArbitrary = characterArbitrary.list();
-		if (this.minSize != null) {
-			characterListArbitrary = characterListArbitrary.ofMinSize(this.minSize);
-		}
-
-		if (this.maxSize != null) {
-			characterListArbitrary = characterListArbitrary.ofMaxSize(this.maxSize);
-		}
-
-		List<Character> characters = characterListArbitrary.sample();
-		StringBuilder stringBuilder = new StringBuilder();
-		for (Character character : characters) {
-			stringBuilder.append(character);
-		}
-		return stringBuilder.toString();
-	}
-
-	@Override
-	public String rawValue() {
-		return this.combined();
-	}
-
-	@Override
 	public StringCombinableArbitrary withLength(int minSize, int maxSize) {
-		this.minSize = minSize;
-		this.maxSize = maxSize;
-		return this;
+		return new JqwikStringCombinableArbitrary(
+			this.characterArbitrary,
+			this.characterArbitrary.list().ofMinSize(minSize).ofMaxSize(maxSize)
+		);
 	}
 
 	@Override
@@ -105,13 +86,11 @@ public final class JqwikStringCombinableArbitrary implements StringCombinableArb
 		return new JqwikStringCombinableArbitrary(this.characterArbitrary.filter(tries, predicate));
 	}
 
-	@Override
-	public void clear() {
-		// ignored
-	}
-
-	@Override
-	public boolean fixed() {
-		return false;
+	private static String join(List<Character> characters) {
+		StringBuilder stringBuilder = new StringBuilder();
+		for (Character character : characters) {
+			stringBuilder.append(character);
+		}
+		return stringBuilder.toString();
 	}
 }
