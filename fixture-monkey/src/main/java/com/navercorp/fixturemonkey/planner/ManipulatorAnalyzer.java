@@ -65,7 +65,6 @@ import com.navercorp.objectfarm.api.input.ValueAnalyzer;
 import com.navercorp.objectfarm.api.node.ContainerSizeResolver;
 import com.navercorp.objectfarm.api.node.GenericTypeResolver;
 import com.navercorp.objectfarm.api.node.InterfaceResolver;
-import com.navercorp.objectfarm.api.node.SeedScope;
 import com.navercorp.objectfarm.api.tree.PathContainerSizeResolver;
 import com.navercorp.objectfarm.api.tree.PathResolver;
 import com.navercorp.objectfarm.api.type.JvmType;
@@ -466,20 +465,12 @@ public final class ManipulatorAnalyzer {
 		int minSize = containerInfo.getElementMinSize();
 		int maxSize = containerInfo.getElementMaxSize();
 
-		ContainerSizeResolver sizeResolver = new ContainerSizeResolver() {
-			@Override
-			public int resolveContainerSize(JvmType containerType) {
-				return capToEnumConstants(containerType, containerInfo.getRandomSize());
+		ContainerSizeResolver sizeResolver = (containerType, scope) -> {
+			if (minSize == maxSize) {
+				return capToEnumConstants(containerType, minSize);
 			}
-
-			@Override
-			public int resolveContainerSize(JvmType containerType, SeedScope scope) {
-				if (minSize == maxSize) {
-					return capToEnumConstants(containerType, minSize);
-				}
-				Random random = SeedPurpose.SIZE.scopeIn(scope).randomFor(containerType.hashCode());
-				return capToEnumConstants(containerType, minSize + random.nextInt(maxSize - minSize + 1));
-			}
+			Random random = SeedPurpose.SIZE.scopeIn(scope).randomFor(containerType.hashCode());
+			return capToEnumConstants(containerType, minSize + random.nextInt(maxSize - minSize + 1));
 		};
 
 		return new PathContainerSizeResolver(directive.path(), directive.sequence(), sizeResolver);

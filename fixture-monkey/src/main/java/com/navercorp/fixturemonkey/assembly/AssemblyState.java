@@ -22,7 +22,6 @@ import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import com.navercorp.fixturemonkey.api.option.FixtureMonkeyOptions;
@@ -50,7 +49,6 @@ final class AssemblyState {
 	final AssembleContext context;
 	final CandidateLookup candidates;
 	final LimitCounter limits;
-	final long assemblySeed;
 	final AtomicInteger interfaceSelectionCounter;
 
 	final AssemblyTree assemblyTree;
@@ -73,10 +71,9 @@ final class AssemblyState {
 		this.scopes = ScopeLookup.from(plan.getAnalysisResult(), plan.getAnalyzedDefinedScopes());
 		this.candidates = CandidateLookup.from(plan.getValues().getValuesByPath(), scopes);
 		this.limits = new LimitCounter(plan.getAnalyzedRootScope(), plan.getAnalyzedDefinedScopes());
-		this.assemblySeed = ThreadLocalRandom.current().nextLong();
 		this.interfaceSelectionCounter = new AtomicInteger(0);
 
-		this.assemblyTree = new AssemblyTree(context.getPlan().getNodeTree());
+		this.assemblyTree = new AssemblyTree(plan.getNodeTree(), context.getSampleScope());
 		this.propertyPathPropertyByNode = new IdentityHashMap<>();
 		FixtureMonkeyOptions options = context.getOptions();
 		ContainerDetector containerDetector =

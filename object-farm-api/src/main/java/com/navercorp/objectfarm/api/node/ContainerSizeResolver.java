@@ -28,15 +28,15 @@ import com.navercorp.objectfarm.api.type.JvmType;
  * <p>
  * For deterministic random size generation, draw from the scope given to
  * {@link #resolveContainerSize(JvmType, SeedScope)}, so the size depends only on where the container sits in the
- * sample. An implementation used without a scope can keep a seed of its own.
+ * sample. A resolver that draws nothing ignores the scope.
  * <p>
  * Example implementations:
  * <pre>
  * // Fixed size resolver
- * ContainerSizeResolver fixedSize = containerType -&gt; 5;
+ * ContainerSizeResolver fixedSize = (containerType, scope) -&gt; 5;
  *
  * // Type-specific size resolver
- * ContainerSizeResolver typeSpecific = containerType -&gt; {
+ * ContainerSizeResolver typeSpecific = (containerType, scope) -&gt; {
  *     if (containerType.getRawType() == List.class) {
  *         return 10;
  *     }
@@ -53,15 +53,6 @@ import com.navercorp.objectfarm.api.type.JvmType;
 @FunctionalInterface
 public interface ContainerSizeResolver extends NodeCustomizer {
 	/**
-	 * Resolves the size of a container based on the given container type.
-	 * The size is determined by the implementation strategy to ensure appropriate results.
-	 *
-	 * @param containerType the type of the container
-	 * @return the resolved size of the container
-	 */
-	int resolveContainerSize(JvmType containerType);
-
-	/**
 	 * Resolves the size of a container drawing any randomness from the scope of the container's node, so the same
 	 * container in the same sample gets the same size however the tree was built.
 	 *
@@ -69,8 +60,6 @@ public interface ContainerSizeResolver extends NodeCustomizer {
 	 * @param scope         the seed scope of the container's node
 	 * @return the resolved size of the container
 	 */
-	default int resolveContainerSize(JvmType containerType, SeedScope scope) {
-		return resolveContainerSize(containerType);
-	}
+	int resolveContainerSize(JvmType containerType, SeedScope scope);
 }
 

@@ -80,7 +80,7 @@ public final class RandomContainerSizeResolver implements ContainerSizeResolver 
 	}
 
 	@Override
-	public int resolveContainerSize(JvmType containerType) {
+	public int resolveContainerSize(JvmType containerType, SeedScope scope) {
 		if (minSize == maxSize) {
 			return minSize;
 		}

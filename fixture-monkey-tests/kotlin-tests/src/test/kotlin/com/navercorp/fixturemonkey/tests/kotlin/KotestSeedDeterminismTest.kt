@@ -43,6 +43,35 @@ class KotestSeedDeterminismTest {
     }
 
     @Test
+    fun valuesDoNotDependOnOtherBuildersSampling() {
+        // given
+        val alone = profilesOfBuilderB(0)
+
+        // when
+        val afterOtherBuilderSampled = profilesOfBuilderB(5)
+
+        // then
+        then(afterOtherBuilderSampled).isEqualTo(alone)
+    }
+
+    @Test
+    fun valuesDoNotDependOnOtherFieldsBeingSet() {
+        // given
+        val plain = newFixtureMonkey().giveMeKotlinBuilder<Profile>()
+            .sampleList(SAMPLE_SIZE)
+            .map { it.name to it.tags }
+
+        // when
+        val countSet = newFixtureMonkey().giveMeKotlinBuilder<Profile>()
+            .set("count", 7)
+            .sampleList(SAMPLE_SIZE)
+            .map { it.name to it.tags }
+
+        // then
+        then(countSet).isEqualTo(plain)
+    }
+
+    @Test
     fun setArbValuesAreSameForSameSeed() {
         // given
         val first = namesSetByArb(newFixtureMonkey().giveMeKotlinBuilder<Profile>())
@@ -52,6 +81,15 @@ class KotestSeedDeterminismTest {
 
         // then
         then(second).isEqualTo(first)
+    }
+
+    private fun profilesOfBuilderB(builderASampleCount: Int): List<Profile> {
+        val fixtureMonkey = newFixtureMonkey()
+        val builderA = fixtureMonkey.giveMeKotlinBuilder<Profile>()
+        val builderB = fixtureMonkey.giveMeKotlinBuilder<Profile>()
+        builderA.sampleList(builderASampleCount)
+
+        return builderB.sampleList(SAMPLE_SIZE)
     }
 
     private fun namesSetByArb(builder: ArbitraryBuilder<Profile>): List<String> = builder

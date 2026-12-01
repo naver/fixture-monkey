@@ -55,15 +55,11 @@ public final class JavaSingleElementContainerNodeGenerator implements JvmContain
 	}
 
 	@Override
-	public List<JvmNodeCandidate> generateContainerElements(JvmNode containerNode, JvmNodeContext context) {
-		return generateContainerElements(containerNode, context, context.getContainerSizeResolver());
-	}
-
-	@Override
 	public List<JvmNodeCandidate> generateContainerElements(
 		JvmNode containerNode,
 		JvmNodeContext context,
-		ContainerSizeResolver sizeResolver
+		ContainerSizeResolver sizeResolver,
+		SeedScope scope
 	) {
 		JvmType containerType = containerNode.getConcreteType();
 		Class<?> rawType = containerType.getRawType();

@@ -52,22 +52,18 @@ public final class JavaMapElementNodeGenerator implements JvmContainerNodeGenera
 	}
 
 	@Override
-	public List<JvmNodeCandidate> generateContainerElements(JvmNode containerNode, JvmNodeContext context) {
-		return generateContainerElements(containerNode, context, context.getContainerSizeResolver());
-	}
-
-	@Override
 	public List<JvmNodeCandidate> generateContainerElements(
 		JvmNode containerNode,
 		JvmNodeContext context,
-		ContainerSizeResolver sizeResolver
+		ContainerSizeResolver sizeResolver,
+		SeedScope scope
 	) {
 		JvmType containerType = containerNode.getConcreteType();
 		List<? extends JvmType> typeVariables = containerType.getTypeVariables();
 		JvmType keyType = typeVariables.get(0);
 		JvmType valueType = typeVariables.get(1);
 
-		int mapSize = sizeResolver.resolveContainerSize(containerType);
+		int mapSize = sizeResolver.resolveContainerSize(containerType, scope);
 
 		List<JvmNodeCandidate> elementCandidates = new ArrayList<>();
 		for (int i = 0; i < mapSize; i++) {

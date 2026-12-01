@@ -50,6 +50,7 @@ import com.navercorp.fixturemonkey.nodecandidate.ContainerPropertyGeneratorNodeG
 import com.navercorp.fixturemonkey.nodecandidate.NameResolvingNodeCandidateGenerator;
 import com.navercorp.fixturemonkey.nodecandidate.PropertyGeneratorNodeCandidateGenerator;
 import com.navercorp.fixturemonkey.property.JvmNodePropertyFactory;
+import com.navercorp.fixturemonkey.seed.SeedPurpose;
 import com.navercorp.objectfarm.api.node.AbstractTypeNodePromoter;
 import com.navercorp.objectfarm.api.node.ContainerSizeResolver;
 import com.navercorp.objectfarm.api.node.InterfaceResolver;
@@ -61,6 +62,7 @@ import com.navercorp.objectfarm.api.node.JavaObjectNodePromoter;
 import com.navercorp.objectfarm.api.node.JvmNodeContext;
 import com.navercorp.objectfarm.api.node.JvmNodePromoter;
 import com.navercorp.objectfarm.api.node.LeafTypeResolver;
+import com.navercorp.objectfarm.api.node.SeedScope;
 import com.navercorp.objectfarm.api.node.SeedState;
 import com.navercorp.objectfarm.api.nodecandidate.JavaFieldNodeCandidateGenerator;
 import com.navercorp.objectfarm.api.nodecandidate.JvmNodeCandidateGenerator;
@@ -141,7 +143,7 @@ public final class NodeContextFactory {
 			builder, rootType, options, instantiators, nameResolver
 		);
 
-		builder.interfaceResolver(new OptionsInterfaceResolver(seedState, options));
+		builder.interfaceResolver(new OptionsInterfaceResolver(options));
 		builder.maxDepth(options.getMaxRecursionDepth());
 
 		configureContainerGenerators(builder, options);
@@ -386,26 +388,31 @@ public final class NodeContextFactory {
 	}
 
 	private static final class OptionsInterfaceResolver implements InterfaceResolver {
-		private final SeedState seedState;
 		private final FixtureMonkeyOptions options;
 
-		OptionsInterfaceResolver(SeedState seedState, FixtureMonkeyOptions options) {
-			this.seedState = seedState;
+		OptionsInterfaceResolver(FixtureMonkeyOptions options) {
 			this.options = options;
 		}
 
 		@Override
-		public @Nullable JvmType resolve(JvmType type) {
-			List<JvmType> candidates = resolveAll(type);
+		public @Nullable JvmType resolve(JvmType type, SeedScope scope) {
+			List<JvmType> candidates = listCandidates(type, scope);
 			if (candidates.isEmpty()) {
 				return null;
 			}
-			Random typeRandom = seedState.nextScope().randomFor(type.hashCode());
+			Random typeRandom = SeedPurpose.IMPLEMENTATION.scopeIn(scope).randomFor(type.hashCode());
 			return candidates.get(typeRandom.nextInt(candidates.size()));
 		}
 
 		@Override
-		public List<JvmType> resolveAll(JvmType type) {
+		public List<JvmType> listCandidates(JvmType type, SeedScope scope) {
+			return SeedScope.runIn(
+				SeedPurpose.IMPLEMENTATION.resolverScopeIn(scope, type.hashCode()),
+				() -> candidatesFromOptions(type)
+			);
+		}
+
+		private List<JvmType> candidatesFromOptions(JvmType type) {
 			Class<?> rawType = type.getRawType();
 			if (!Modifier.isInterface(rawType.getModifiers()) && !Modifier.isAbstract(rawType.getModifiers())) {
 				return Collections.emptyList();

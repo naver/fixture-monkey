@@ -21,19 +21,18 @@ package com.navercorp.objectfarm.api.tree;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 import org.jspecify.annotations.Nullable;
 
 import com.navercorp.objectfarm.api.node.GenericTypeResolver;
 import com.navercorp.objectfarm.api.node.InterfaceResolver;
 import com.navercorp.objectfarm.api.node.JvmNodeContext;
+import com.navercorp.objectfarm.api.node.SeedScope;
 import com.navercorp.objectfarm.api.nodecandidate.FirstMatchNodeCandidateGenerator;
 import com.navercorp.objectfarm.api.nodecandidate.JvmMapEntryNodeCandidate;
 import com.navercorp.objectfarm.api.nodecandidate.JvmNodeCandidate;
@@ -76,7 +75,6 @@ public final class JvmNodeCandidateTree {
 	private final boolean skipAbstractLeafCheck;
 	private final Map<JvmNodeCandidate, List<JvmNodeCandidate>> parentChildMap;
 	private final List<JvmNodeCandidate> allCandidates;
-	private final Map<JvmType, List<JvmType>> abstractTypeImplementations;
 
 	/**
 	 * Internal constructor for creating JvmNodeCandidateTree instances.
@@ -106,7 +104,6 @@ public final class JvmNodeCandidateTree {
 		this.skipAbstractLeafCheck = skipAbstractLeafCheck;
 		this.parentChildMap = new HashMap<>();
 		this.allCandidates = new ArrayList<>();
-		this.abstractTypeImplementations = new ConcurrentHashMap<>();
 
 		// Build the initial tree structure with ancestor tracking for circular reference detection
 		buildTree(rootNode, 0, DEFAULT_MAX_DEPTH, initialAncestors);
@@ -437,6 +434,7 @@ public final class JvmNodeCandidateTree {
 	/**
 	 * Pre-builds candidate tree for all abstract/interface implementation types.
 	 * This caches all concrete implementation types' tree structures for faster transformation.
+	 * The candidates are drawn from {@link SeedScope#DEFAULT}, as the candidate tree is shared by every sample.
 	 *
 	 * @param abstractType the abstract class or interface type
 	 * @param ancestorTypes the ancestor types for cycle detection
@@ -447,29 +445,11 @@ public final class JvmNodeCandidateTree {
 			return;
 		}
 
-		List<JvmType> allCandidates = resolver.resolveAll(abstractType);
-		List<JvmType> concreteImplementations = new ArrayList<>();
-
-		for (JvmType candidateType : allCandidates) {
+		for (JvmType candidateType : resolver.listCandidates(abstractType, SeedScope.DEFAULT)) {
 			if (candidateType != null && !candidateType.equals(abstractType)) {
-				concreteImplementations.add(candidateType);
 				preBuildTypeTree(candidateType, ancestorTypes);
 			}
 		}
-
-		if (!concreteImplementations.isEmpty()) {
-			abstractTypeImplementations.put(abstractType, concreteImplementations);
-		}
-	}
-
-	/**
-	 * Returns the list of concrete implementations for an abstract type.
-	 *
-	 * @param abstractType the abstract class or interface type
-	 * @return list of concrete implementation types, empty list if none found
-	 */
-	public List<JvmType> getImplementations(JvmType abstractType) {
-		return abstractTypeImplementations.getOrDefault(abstractType, Collections.emptyList());
 	}
 
 	/**

@@ -74,24 +74,16 @@ public final class ContainerSizeResolverFactory {
 		return drawnWithin(boundsFrom(options));
 	}
 
-	private ContainerSizeResolver drawnWithin(Function<JvmType, ArbitraryContainerInfo> boundsOf) {
-		return new ContainerSizeResolver() {
-			@Override
-			public int resolveContainerSize(JvmType containerType) {
-				return resolveContainerSize(containerType, seedState.scopeAt(0));
+	private static ContainerSizeResolver drawnWithin(Function<JvmType, ArbitraryContainerInfo> boundsOf) {
+		return (containerType, scope) -> {
+			ArbitraryContainerInfo bounds = boundsOf.apply(containerType);
+			int minSize = bounds.getElementMinSize();
+			int maxSize = bounds.getElementMaxSize();
+			if (minSize == maxSize) {
+				return minSize;
 			}
-
-			@Override
-			public int resolveContainerSize(JvmType containerType, SeedScope scope) {
-				ArbitraryContainerInfo bounds = boundsOf.apply(containerType);
-				int minSize = bounds.getElementMinSize();
-				int maxSize = bounds.getElementMaxSize();
-				if (minSize == maxSize) {
-					return minSize;
-				}
-				Random random = SeedPurpose.SIZE.scopeIn(scope).randomFor(stableTypeHash(containerType));
-				return minSize + random.nextInt(maxSize - minSize + 1);
-			}
+			Random random = SeedPurpose.SIZE.scopeIn(scope).randomFor(stableTypeHash(containerType));
+			return minSize + random.nextInt(maxSize - minSize + 1);
 		};
 	}
 
@@ -107,17 +99,7 @@ public final class ContainerSizeResolverFactory {
 	public ContainerSizeResolver createFixedContainerSizeResolver(@Nullable FixtureMonkeyOptions options) {
 		ContainerSizeResolver drawn = drawnWithin(boundsFrom(options));
 		SeedScope fixedScope = seedState.scopeAt(0);
-		return new ContainerSizeResolver() {
-			@Override
-			public int resolveContainerSize(JvmType containerType) {
-				return drawn.resolveContainerSize(containerType, fixedScope);
-			}
-
-			@Override
-			public int resolveContainerSize(JvmType containerType, SeedScope scope) {
-				return resolveContainerSize(containerType);
-			}
-		};
+		return (containerType, scope) -> drawn.resolveContainerSize(containerType, fixedScope);
 	}
 
 	private static Function<JvmType, ArbitraryContainerInfo> boundsFrom(@Nullable FixtureMonkeyOptions options) {

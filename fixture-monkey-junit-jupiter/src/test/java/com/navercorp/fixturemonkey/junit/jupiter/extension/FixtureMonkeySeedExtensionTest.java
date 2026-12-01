@@ -46,7 +46,7 @@ class FixtureMonkeySeedExtensionTest {
 	@Seed(1)
 	@RepeatedTest(100)
 	void seedReturnsSame() {
-		String expected = "㼌✠섨ꝓ仛禦催ᘓ蓊類౺阹瞻";
+		String expected = "\u03b4\u914e\u2dc4\u8358\u8b0e\u941c\u3e90";
 
 		String actual = SUT.giveMeOne(String.class);
 
@@ -56,7 +56,8 @@ class FixtureMonkeySeedExtensionTest {
 	@Seed(1)
 	@RepeatedTest(100)
 	void latterValue() {
-		String expected = "婵얎⽒竻·俌欕悳잸횑ٻ킐結㗗蜵ꓣ몒둡塸聩";
+		String expected = "\u5f93\u5eac\u6874\u0212\ua91e\u5d9a\u4da5\u2c3e\u431c\ubba2\u2c84\ud12c\ucc3c\u2c18"
+			+ "\u04a3\u4084\u4365\u8741";
 		SUT.giveMeOne(String.class);
 
 		String actual = SUT.giveMeOne(String.class);
@@ -68,9 +69,10 @@ class FixtureMonkeySeedExtensionTest {
 	@RepeatedTest(100)
 	void containerReturnsSame() {
 		List<String> expected = Arrays.asList(
-			"\u3f0c\u2720\uc128\ua753\u4edb\u79a6\u50ac\u1613\u84ca\u985e\u0c7a\u9639\u77bb",
-			"\u5a75\uc58e\u2f52\u7afb\u00b7\u4fcc\u6b15\u60b3\uc7b8\ud691\u067b\ud090\u7d50\u35d7"
-				+ "\u8735\ua4e3\uba92\ub461\u5878\u8069"
+			"\ud43c\u225f\u2eee\u390e\u444f\u3c85\uc48c\u8367\u34b9\u1f2c\u09ab\u145f\u5c8a\u013a"
+				+ "\ub19b\u3126\ucca1\ube69\u5896\u62dd\u28ff\ufa48\u3900\u9059",
+			"\u5347\ubc17\uad55\u8c59\u3c5d\u2489\u100a\u24ba\u4b7e\ud420\u285c\u7e23\u359d\u3d9b"
+				+ "\ud08c\uce7a\u9da4\uc2ac\u2118\u0a83\ud0e9\u8ade\u27c6\uf9da\ufce3"
 		);
 
 		List<String> actual = SUT.giveMeOne(new TypeReference<List<String>>() {
@@ -83,11 +85,12 @@ class FixtureMonkeySeedExtensionTest {
 	@RepeatedTest(100)
 	void containerMattersOrder() {
 		Set<String> expected = new HashSet<>(Arrays.asList(
-			"\u3f0c\u2720\uc128\ua753\u4edb\u79a6\u50ac\u1613\u84ca\u985e\u0c7a\u9639\u77bb",
-			"\u18ee\u938a\u7187\u637a\uc17e\u58cd\ua73a\ua329\u5785\u51d7\u2749\u511f\u7c90\ubbe9"
-				+ "\u0831\u54e0\ud69b\u413b\u3e66\u4914\u1aff\u742c\ufa44\u4a0a",
-			"\u5a75\uc58e\u2f52\u7afb\u00b7\u4fcc\u6b15\u60b3\uc7b8\ud691\u067b\ud090\u7d50\u35d7"
-				+ "\u8735\ua4e3\uba92\ub461\u5878\u8069"
+			"\u5347\ubc17\uad55\u8c59\u3c5d\u2489\u100a\u24ba\u4b7e\ud420\u285c\u7e23\u359d\u3d9b"
+				+ "\ud08c\uce7a\u9da4\uc2ac\u2118\u0a83\ud0e9\u8ade\u27c6\uf9da\ufce3",
+			"\ubcee\u9017\u69d3\ufcf4\u188e\ub4f4?\u0226\u1e22\u6104\u8b40\u255a\u8390\ucbc3"
+				+ "\u9522\u5644\ud5ad\u9eaa\u20bd\ua1ed\u4a9c\u7267\u5d75",
+			"\ud43c\u225f\u2eee\u390e\u444f\u3c85\uc48c\u8367\u34b9\u1f2c\u09ab\u145f\u5c8a\u013a"
+				+ "\ub19b\u3126\ucca1\ube69\u5896\u62dd\u28ff\ufa48\u3900\u9059"
 		));
 
 		Set<String> actual = SUT.giveMeOne(new TypeReference<Set<String>>() {
@@ -112,8 +115,8 @@ class FixtureMonkeySeedExtensionTest {
 	@RepeatedTest(100)
 	void multipleFixtureMonkeyInstancesReturnsAsOneInstance() {
 		List<String> expected = Arrays.asList(
-			"㼌✠섨ꝓ仛禦催ᘓ蓊類౺阹瞻",
-			"婵얎⽒竻·俌欕悳잸횑ٻ킐結㗗蜵ꓣ몒둡塸聩"
+			"\u03b4\u914e\u2dc4\u8358\u8b0e\u941c\u3e90",
+			"\u03b4\u914e\u2dc4\u8358\u8b0e\u941c\u3e90"
 		);
 		FixtureMonkey firstFixtureMonkey = FixtureMonkey.create();
 		FixtureMonkey secondFixtureMonkey = FixtureMonkey.create();
@@ -129,7 +132,7 @@ class FixtureMonkeySeedExtensionTest {
 	@Seed(2)
 	@RepeatedTest(100)
 	void differentSeedReturnsDifferentValue() {
-		String seedOneFirstValue = "㼌✠섨ꝓ仛禦催ᘓ蓊類౺阹瞻";
+		String seedOneFirstValue = "\u03b4\u914e\u2dc4\u8358\u8b0e\u941c\u3e90";
 
 		String actual = SUT.giveMeOne(String.class);
 
@@ -139,7 +142,8 @@ class FixtureMonkeySeedExtensionTest {
 	@Seed(1)
 	@RepeatedTest(100)
 	void thirdSequentialStringReturnsSame() {
-		String expected = "ᣮ鎊熇捺셾壍Ꜻꌩ垅凗❉償粐믩࠱哠횛䄻㹦䤔᫿琬梅䨊";
+		String expected = "\u86f8\u47d9\u2c00\u938f\u6d2e\u2105\u7cc7\u1e53\u8d26\u4feb\uca79\u9909\u9d59\u7883"
+			+ "\u7f72\u537d";
 		SUT.giveMeOne(String.class);
 		SUT.giveMeOne(String.class);
 
@@ -151,7 +155,7 @@ class FixtureMonkeySeedExtensionTest {
 	@Seed(1)
 	@RepeatedTest(100)
 	void integerReturnsSame() {
-		Integer expected = 86904;
+		Integer expected = 3588295;
 		Integer actual = SUT.giveMeOne(Integer.class);
 
 		then(actual).isEqualTo(expected);
@@ -160,7 +164,7 @@ class FixtureMonkeySeedExtensionTest {
 	@Seed(1)
 	@RepeatedTest(100)
 	void longReturnsSame() {
-		Long expected = -1555898L;
+		Long expected = -1740023L;
 		Long actual = SUT.giveMeOne(Long.class);
 
 		then(actual).isEqualTo(expected);
@@ -170,9 +174,10 @@ class FixtureMonkeySeedExtensionTest {
 	@RepeatedTest(100)
 	void giveMeListReturnsSame() {
 		List<String> expected = Arrays.asList(
-			"㼌✠섨ꝓ仛禦催ᘓ蓊類౺阹瞻",
-			"婵얎⽒竻·俌欕悳잸횑ٻ킐結㗗蜵ꓣ몒둡塸聩",
-			"ᣮ鎊熇捺셾壍Ꜻꌩ垅凗❉償粐믩࠱哠횛䄻㹦䤔᫿琬梅䨊"
+			"\u03b4\u914e\u2dc4\u8358\u8b0e\u941c\u3e90",
+			"\u5f93\u5eac\u6874\u0212\ua91e\u5d9a\u4da5\u2c3e\u431c\ubba2\u2c84\ud12c\ucc3c\u2c18"
+				+ "\u04a3\u4084\u4365\u8741",
+			"\u86f8\u47d9\u2c00\u938f\u6d2e\u2105\u7cc7\u1e53\u8d26\u4feb\uca79\u9909\u9d59\u7883\u7f72\u537d"
 		);
 
 		List<String> actual = SUT.giveMe(String.class, 3);
@@ -183,7 +188,7 @@ class FixtureMonkeySeedExtensionTest {
 	@Seed(1)
 	@RepeatedTest(100)
 	void arbitraryBuilderSampleReturnsSame() {
-		String expected = "㼌✠섨ꝓ仛禦催ᘓ蓊類౺阹瞻";
+		String expected = "\u03b4\u914e\u2dc4\u8358\u8b0e\u941c\u3e90";
 
 		String actual = SUT.giveMeBuilder(String.class).sample();
 
@@ -212,24 +217,25 @@ class FixtureMonkeySeedExtensionTest {
 		then(actual).isEqualTo(noSeedAnnotationFirstValue);
 	}
 
-	@Seed(1)
+	@Seed(20)
 	@RepeatedTest(100)
 	void pojoReturnsSame() {
 		Person expected = new Person();
-		expected.setName("㼌✠섨ꝓ仛禦催ᘓ蓊類౺阹瞻");
-		expected.setAge(-3336);
+		expected.setName("\u94ed\ubf0e");
+		expected.setAge(-3);
 
 		Person actual = SUT.giveMeOne(Person.class);
 
 		then(actual).isEqualTo(expected);
 	}
 
-	@Seed(1)
+	@Seed(20)
 	@RepeatedTest(100)
 	void mapReturnsSame() {
 		Map<String, Integer> expected = new HashMap<>();
-		expected.put("\u2f52\u7afb\u00b7\u4fcc\u6b15\u60b3\uc7b8\ud691\u067b\ud090\u7d50\u35d7\u8735", 286);
-		expected.put("\u3f0c\u2720\uc128\ua753\u4edb\u79a6\u50ac\u1613\u84ca\u985e\u0c7a\u9639\u77bb", 29413);
+		expected.put("\u6681\u4db4\ua998\u6dfc\u1e49\u3e65\uaac0\u2a4d\u01b4\u583d\u5003\u9e37\u740b\u6a94\uc683\u049a"
+			+ "\u6382\ufbfc", 5053161);
+		expected.put("\uba4f\uc48e\u8e5b\u289d", -892191);
 
 		Map<String, Integer> actual = SUT.giveMeOne(new TypeReference<Map<String, Integer>>() {
 		});
@@ -240,7 +246,7 @@ class FixtureMonkeySeedExtensionTest {
 	@Seed(1)
 	@RepeatedTest(100)
 	void seedResetsBetweenInvocationsDespitePollution() {
-		String expected = "㼌✠섨ꝓ仛禦催ᘓ蓊類౺阹瞻";
+		String expected = "\u03b4\u914e\u2dc4\u8358\u8b0e\u941c\u3e90";
 
 		String actual = SUT.giveMeOne(String.class);
 		for (int i = 0; i < 50; i++) {
@@ -260,15 +266,18 @@ class FixtureMonkeySeedExtensionTest {
 
 		// then — under @Seed(1), every iteration must produce this exact child
 		Child expected = new Child();
-		expected.setLabel("\ub146\u4450\u0441\ub1bd\u1f9a\u4456\u9a80\uf97e\ud5bb\ua4ad\u3310\u12b3\u98b3\u3b9b"
-			+ "\u3109\u2c2f\ubc1e\u598e\uc838\ud7f0");
-		expected.setOptions(Arrays.asList(
-			"\u32d6\u5bb7\u1d32\u8129\u6d5c\uceaf\u9678\u65ef\u9a20\u88d9\u3e9d\u6f6e\u4347\uc1f9"
-				+ "\u9115\ufb23\u809c\u7ac2\ua7f9\u38fa\u7f45\u0572\u9b18\ua79e\u954b\u112d\u89c4\u129d"
-				+ "\u95f4\ua815\uc94d\u9896\u6c76\ucca9\u45db\u920c\u6fa5\u4c43\u8d25\ua522\u8319",
-			"\uaa96\u2316\u32ce\u5fa3\u6d0f\ua276\u40b7\u59e7\ub8c0\u1ed1\u91e9\u7435\u2583\u76fb"
-				+ "\u9736\ud400\uc02b"
-		));
+		expected.setLabel(
+			"\ud5cb");
+		expected.setOptions(
+			Arrays.asList(
+				"\ub641\u1914\ufa57\ucbde\ua461\u6766\u7b6c\u52a8\uca8c\u87ae\ua4bf\u7b8e\u7f7f\uc6b7"
+					+ "\u044a\ubb7f\ud262\uc148\u7e54\ufe56\u3b82\ufc69\ub472\u9c2c\u5b68\u9f0e\u2f67\u09ac"
+					+ "\u349b\u0554\u26e3",
+				"\uc0b6\u8163\u60e6\u0d98\u4eaa\u7122\u07aa\u0fad\u0b20\ubdc8\u6bb6\ud241\ufa95\u9123"
+					+ "\u6fcf\u636f\uc97e\u8673\u418f\u0f63\ud0e9\ufc7a\u0866\u3b88\u3eaa\u8a46\u1c34\ud42b"
+					+ "\u617c\u19eb\uccb8\u25b7"
+			)
+		);
 		then(actual.getChild()).isEqualTo(expected);
 	}
 

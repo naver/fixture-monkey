@@ -39,7 +39,6 @@ import java.util.function.Predicate;
 import org.jspecify.annotations.Nullable;
 
 import com.navercorp.objectfarm.api.nodecandidate.DefaultGenericNodeCandidateGenerator;
-import com.navercorp.objectfarm.api.nodecandidate.DefaultInterfaceNodeCandidateGenerator;
 import com.navercorp.objectfarm.api.nodecandidate.JavaFieldNodeCandidateGenerator;
 import com.navercorp.objectfarm.api.nodecandidate.JvmNodeCandidateGenerator;
 import com.navercorp.objectfarm.api.nodecandidate.ObjectFarmJdkVariantOptions;
@@ -298,8 +297,7 @@ public final class JavaNodeContext implements JvmNodeContext {
 
 		/**
 		 * Sets the interface resolver for resolving interface types to concrete implementations.
-		 * A {@link DefaultInterfaceNodeCandidateGenerator} will be created using this resolver
-		 * (or identity resolver if not provided).
+		 * A type it does not resolve falls back to the default mapping of common interfaces.
 		 *
 		 * @param interfaceResolver the interface resolver
 		 * @return this builder
@@ -439,12 +437,18 @@ public final class JavaNodeContext implements JvmNodeContext {
 			if (interfaceResolver != null) {
 				InterfaceResolver userResolver = interfaceResolver;
 				InterfaceResolver defaultMapping = createDefaultInterfaceMapping();
-				baseResolver = jvmType -> {
-					JvmType resolved = userResolver.resolve(jvmType);
-					if (resolved == null) {
-						return defaultMapping.resolve(jvmType);
+				baseResolver = new InterfaceResolver() {
+					@Override
+					public @Nullable JvmType resolve(JvmType jvmType, SeedScope scope) {
+						JvmType resolved = userResolver.resolve(jvmType, scope);
+						return resolved != null ? resolved : defaultMapping.resolve(jvmType, scope);
 					}
-					return resolved;
+
+					@Override
+					public List<JvmType> listCandidates(JvmType jvmType, SeedScope scope) {
+						List<JvmType> candidates = userResolver.listCandidates(jvmType, scope);
+						return !candidates.isEmpty() ? candidates : defaultMapping.listCandidates(jvmType, scope);
+					}
 				};
 			} else {
 				baseResolver = createDefaultInterfaceMapping();
@@ -499,7 +503,7 @@ public final class JavaNodeContext implements JvmNodeContext {
 	 * @return a basic interface resolver
 	 */
 	private static InterfaceResolver createDefaultInterfaceMapping() {
-		return jvmType -> {
+		return (jvmType, scope) -> {
 			Class<?> rawType = jvmType.getRawType();
 
 			// Not an interface, return null (not resolvable)
@@ -585,7 +589,17 @@ public final class JavaNodeContext implements JvmNodeContext {
 
 		@Override
 		@Nullable
-		public JvmType resolve(JvmType interfaceType) {
+		public JvmType resolve(JvmType interfaceType, SeedScope scope) {
+			return resolveRecursively(interfaceType, scope);
+		}
+
+		@Override
+		public List<JvmType> listCandidates(JvmType interfaceType, SeedScope scope) {
+			return delegate.listCandidates(interfaceType, scope);
+		}
+
+		@Nullable
+		private JvmType resolveRecursively(JvmType interfaceType, SeedScope scope) {
 			Set<JvmType> visited = new HashSet<>();
 			JvmType current = interfaceType;
 			int depth = 0;
@@ -599,7 +613,7 @@ public final class JavaNodeContext implements JvmNodeContext {
 				visited.add(current);
 
 				// Apply the delegate resolver
-				JvmType resolved = delegate.resolve(current);
+				JvmType resolved = delegate.resolve(current, scope);
 
 				// If the resolver returned null, can't resolve further
 				if (resolved == null) {

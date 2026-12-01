@@ -55,7 +55,12 @@ class JavaMapElementNodeGeneratorTest {
 		JvmNode mapNode = new JavaNode(mapType, "root");
 
 		// when
-		List<JvmNodeCandidate> actual = new JavaMapElementNodeGenerator().generateContainerElements(mapNode, CONTEXT);
+		List<JvmNodeCandidate> actual = new JavaMapElementNodeGenerator().generateContainerElements(
+			mapNode,
+			CONTEXT,
+			CONTEXT.getContainerSizeResolver(),
+			SeedScope.DEFAULT
+		);
 
 		// then
 		then(actual).hasSize(1);

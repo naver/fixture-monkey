@@ -28,6 +28,7 @@ import com.navercorp.objectfarm.api.expression.PathExpression;
 import com.navercorp.objectfarm.api.node.ContainerSizeResolver;
 import com.navercorp.objectfarm.api.node.GenericTypeResolver;
 import com.navercorp.objectfarm.api.node.InterfaceResolver;
+import com.navercorp.objectfarm.api.node.SeedScope;
 
 class PathResolverContextTest {
 	@Test
@@ -57,6 +58,17 @@ class PathResolverContextTest {
 	}
 
 	@Test
+	void contextWithoutSampleScopeHasDefaultScope() {
+		// when
+		PathResolverContext empty = PathResolverContext.empty();
+		PathResolverContext built = PathResolverContext.builder().addContainerSizeResolver("$", 1).build();
+
+		// then
+		then(empty.getSampleScope()).isEqualTo(SeedScope.DEFAULT);
+		then(built.getSampleScope()).isEqualTo(SeedScope.DEFAULT);
+	}
+
+	@Test
 	void findContainerSizeResolverShouldReturnMatchingResolver() {
 		// given
 		PathResolverContext context = PathResolverContext.builder()
@@ -72,7 +84,7 @@ class PathResolverContextTest {
 
 		// then
 		then(matchingResolver).isPresent();
-		then(matchingResolver.get().resolveContainerSize(null)).isEqualTo(5);
+		then(matchingResolver.get().resolveContainerSize(null, SeedScope.DEFAULT)).isEqualTo(5);
 		then(nonMatchingResolver).isEmpty();
 	}
 
@@ -108,7 +120,7 @@ class PathResolverContextTest {
 
 		// then
 		then(resolver).isPresent();
-		then(resolver.get().resolveContainerSize(null)).isEqualTo(20);  // last match wins
+		then(resolver.get().resolveContainerSize(null, SeedScope.DEFAULT)).isEqualTo(20);  // last match wins
 	}
 
 	@Test
@@ -130,13 +142,13 @@ class PathResolverContextTest {
 
 		// then
 		then(outerResolver).isPresent();
-		then(outerResolver.get().resolveContainerSize(null)).isEqualTo(3);
+		then(outerResolver.get().resolveContainerSize(null, SeedScope.DEFAULT)).isEqualTo(3);
 
 		then(innerResolver0).isPresent();
-		then(innerResolver0.get().resolveContainerSize(null)).isEqualTo(5);
+		then(innerResolver0.get().resolveContainerSize(null, SeedScope.DEFAULT)).isEqualTo(5);
 
 		then(innerResolver1).isPresent();
-		then(innerResolver1.get().resolveContainerSize(null)).isEqualTo(5);
+		then(innerResolver1.get().resolveContainerSize(null, SeedScope.DEFAULT)).isEqualTo(5);
 	}
 
 	@Test
@@ -156,7 +168,7 @@ class PathResolverContextTest {
 
 		// then
 		then(resolver).isPresent();
-		then(resolver.get().resolveContainerSize(null)).isEqualTo(2);
+		then(resolver.get().resolveContainerSize(null, SeedScope.DEFAULT)).isEqualTo(2);
 	}
 
 	@Test
@@ -177,15 +189,18 @@ class PathResolverContextTest {
 			.child("items");
 
 		// when & then
-		then(context.findContainerSizeResolver(mapPath).get().resolveContainerSize(null)).isEqualTo(10);
-		then(context.findContainerSizeResolver(orderListPath).get().resolveContainerSize(null)).isEqualTo(3);
-		then(context.findContainerSizeResolver(itemsPath).get().resolveContainerSize(null)).isEqualTo(5);
+		then(context.findContainerSizeResolver(mapPath).get().resolveContainerSize(null, SeedScope.DEFAULT))
+			.isEqualTo(10);
+		then(context.findContainerSizeResolver(orderListPath).get().resolveContainerSize(null, SeedScope.DEFAULT))
+			.isEqualTo(3);
+		then(context.findContainerSizeResolver(itemsPath).get().resolveContainerSize(null, SeedScope.DEFAULT))
+			.isEqualTo(5);
 	}
 
 	@Test
 	void addContainerSizeResolverWithCustomResolver() {
 		// given
-		ContainerSizeResolver customResolver = containerType -> 42;
+		ContainerSizeResolver customResolver = (containerType, scope) -> 42;
 		PathResolverContext context = PathResolverContext.builder()
 			.addContainerSizeResolver("$.items", customResolver)
 			.build();
@@ -197,14 +212,14 @@ class PathResolverContextTest {
 
 		// then
 		then(resolver).isPresent();
-		then(resolver.get().resolveContainerSize(null)).isEqualTo(42);
+		then(resolver.get().resolveContainerSize(null, SeedScope.DEFAULT)).isEqualTo(42);
 	}
 
 	@Test
 	void findInterfaceResolverReturnsLaterWildcardOverEarlierExactPattern() {
 		// given
-		InterfaceResolver exact = interfaceType -> null;
-		InterfaceResolver wildcard = interfaceType -> null;
+		InterfaceResolver exact = (interfaceType, scope) -> null;
+		InterfaceResolver wildcard = (interfaceType, scope) -> null;
 		PathResolverContext context = PathResolverContext.builder()
 			.addInterfaceResolver("$.items[0]", exact)
 			.addInterfaceResolver("$.items[*]", wildcard)
@@ -220,8 +235,8 @@ class PathResolverContextTest {
 	@Test
 	void findInterfaceResolverReturnsLaterExactOverEarlierWildcardPattern() {
 		// given
-		InterfaceResolver wildcard = interfaceType -> null;
-		InterfaceResolver exact = interfaceType -> null;
+		InterfaceResolver wildcard = (interfaceType, scope) -> null;
+		InterfaceResolver exact = (interfaceType, scope) -> null;
 		PathResolverContext context = PathResolverContext.builder()
 			.addInterfaceResolver("$.items[*]", wildcard)
 			.addInterfaceResolver("$.items[0]", exact)
@@ -280,7 +295,7 @@ class PathResolverContextTest {
 	void contextWithInterfaceResolverHasPathSpecificResolvers() {
 		// given
 		PathResolverContext context = PathResolverContext.builder()
-			.addInterfaceResolver("$.items", interfaceType -> null)
+			.addInterfaceResolver("$.items", (interfaceType, scope) -> null)
 			.build();
 
 		// when

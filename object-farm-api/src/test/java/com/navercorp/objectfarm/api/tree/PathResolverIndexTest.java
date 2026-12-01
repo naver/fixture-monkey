@@ -104,7 +104,7 @@ class PathResolverIndexTest {
 	@Test
 	void findLastMatchingMatchesResolverOfOtherImplementation() {
 		// given
-		InterfaceResolver customizer = interfaceType -> null;
+		InterfaceResolver customizer = (interfaceType, scope) -> null;
 		PathResolver<InterfaceResolver> resolver = new PathResolver<InterfaceResolver>() {
 			@Override
 			public boolean matches(PathExpression path) {

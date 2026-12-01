@@ -45,6 +45,10 @@ import com.navercorp.objectfarm.api.expression.Segment;
  * @see SeedState
  */
 public final class SeedScope {
+	/**
+	 * The scope decisions are drawn from when no sample scope is given, such as for a tree built outside a sample.
+	 */
+	public static final SeedScope DEFAULT = new SeedScope(0L, 0L);
 
 	private static final long GOLDEN_RATIO_PRIME = 0x9E3779B97F4A7C15L;
 	private static final ThreadLocal<@Nullable Random> CURRENT_RANDOM = new ThreadLocal<>();

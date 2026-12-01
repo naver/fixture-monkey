@@ -46,6 +46,7 @@ import com.navercorp.objectfarm.api.node.ContainerSizeResolver;
 import com.navercorp.objectfarm.api.node.JvmContainerNodeGenerator;
 import com.navercorp.objectfarm.api.node.JvmNode;
 import com.navercorp.objectfarm.api.node.JvmNodeContext;
+import com.navercorp.objectfarm.api.node.SeedScope;
 import com.navercorp.objectfarm.api.nodecandidate.ContainerElementCreationMethod;
 import com.navercorp.objectfarm.api.nodecandidate.JavaNodeCandidateFactory;
 import com.navercorp.objectfarm.api.nodecandidate.JvmNodeCandidate;
@@ -81,15 +82,11 @@ public final class ContainerPropertyGeneratorNodeGenerator implements JvmContain
 	}
 
 	@Override
-	public List<JvmNodeCandidate> generateContainerElements(JvmNode containerNode, JvmNodeContext context) {
-		return generateContainerElements(containerNode, context, context.getContainerSizeResolver());
-	}
-
-	@Override
 	public List<JvmNodeCandidate> generateContainerElements(
 		JvmNode containerNode,
 		JvmNodeContext context,
-		ContainerSizeResolver sizeResolver
+		ContainerSizeResolver sizeResolver,
+		SeedScope scope
 	) {
 		JvmType containerType = containerNode.getConcreteType();
 		ContainerPropertyGenerator generator = findMatchingGenerator(containerType);

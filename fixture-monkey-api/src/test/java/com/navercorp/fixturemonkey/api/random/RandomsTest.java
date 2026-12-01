@@ -81,6 +81,20 @@ class RandomsTest {
 	}
 
 	@Test
+	void seedIdDoesNotChangeWhenJqwikReplacesItsRandom() throws Exception {
+		// when
+		List<Long> ids = onNewThread(() -> {
+			Randoms.applyBuilderSeed(SEED);
+			long before = Randoms.currentSeedId();
+			SourceOfRandomness.create(String.valueOf(OTHER_SEED));
+			return Arrays.asList(before, Randoms.currentSeedId());
+		});
+
+		// then
+		then(ids.get(1)).isEqualTo(ids.get(0));
+	}
+
+	@Test
 	void setSeedChangesSeedAndSeedIdBeforeSeedIsApplied() throws Exception {
 		// when
 		List<Long> actual = onNewThread(() -> {

@@ -34,7 +34,7 @@ public final class FixedContainerSizeResolver implements ContainerSizeResolver {
 	}
 
 	@Override
-	public int resolveContainerSize(JvmType containerType) {
+	public int resolveContainerSize(JvmType containerType, SeedScope scope) {
 		return size;
 	}
 }
