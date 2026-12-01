@@ -27,6 +27,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
+import java.util.Random;
 import java.util.function.Function;
 
 import org.apiguardian.api.API;
@@ -53,6 +54,7 @@ import com.navercorp.fixturemonkey.customizer.SizeDirective;
 import com.navercorp.fixturemonkey.customizer.Values;
 import com.navercorp.fixturemonkey.decompose.DecomposedContainerDetector;
 import com.navercorp.fixturemonkey.decompose.PropertyFieldExtractor;
+import com.navercorp.fixturemonkey.seed.SeedPurpose;
 import com.navercorp.fixturemonkey.tracing.ResolutionTrace;
 import com.navercorp.objectfarm.api.expression.PathExpression;
 import com.navercorp.objectfarm.api.input.ContainerDetector;
@@ -63,8 +65,10 @@ import com.navercorp.objectfarm.api.input.ValueAnalyzer;
 import com.navercorp.objectfarm.api.node.ContainerSizeResolver;
 import com.navercorp.objectfarm.api.node.GenericTypeResolver;
 import com.navercorp.objectfarm.api.node.InterfaceResolver;
+import com.navercorp.objectfarm.api.node.SeedScope;
 import com.navercorp.objectfarm.api.tree.PathContainerSizeResolver;
 import com.navercorp.objectfarm.api.tree.PathResolver;
+import com.navercorp.objectfarm.api.type.JvmType;
 
 /**
  * Analyzes {@link PathDirective} instances to extract topology-affecting information.
@@ -459,33 +463,23 @@ public final class ManipulatorAnalyzer {
 
 	private static PathResolver<ContainerSizeResolver> buildExplicitSizeResolver(SizeDirective directive) {
 		ArbitraryContainerInfo containerInfo = directive.containerInfo();
-		int fixedSize = containerInfo.getRandomSize();
+		int minSize = containerInfo.getElementMinSize();
+		int maxSize = containerInfo.getElementMaxSize();
 
-		ContainerSizeResolver sizeResolver = containerType -> {
-			if (containerType == null) {
-				return fixedSize;
+		ContainerSizeResolver sizeResolver = new ContainerSizeResolver() {
+			@Override
+			public int resolveContainerSize(JvmType containerType) {
+				return capToEnumConstants(containerType, containerInfo.getRandomSize());
 			}
-			Class<?> rawType = containerType.getRawType();
-			List<? extends com.navercorp.objectfarm.api.type.JvmType> typeVariables = containerType.getTypeVariables();
-			Class<?> enumType = null;
-			if (!typeVariables.isEmpty()) {
-				if (java.util.Set.class.isAssignableFrom(rawType)) {
-					Class<?> elementType = typeVariables.get(0).getRawType();
-					if (elementType.isEnum()) {
-						enumType = elementType;
-					}
-				} else if (Map.class.isAssignableFrom(rawType)) {
-					Class<?> keyType = typeVariables.get(0).getRawType();
-					if (keyType.isEnum()) {
-						enumType = keyType;
-					}
+
+			@Override
+			public int resolveContainerSize(JvmType containerType, SeedScope scope) {
+				if (minSize == maxSize) {
+					return capToEnumConstants(containerType, minSize);
 				}
+				Random random = SeedPurpose.SIZE.scopeIn(scope).randomFor(containerType.hashCode());
+				return capToEnumConstants(containerType, minSize + random.nextInt(maxSize - minSize + 1));
 			}
-			if (enumType == null) {
-				return fixedSize;
-			}
-			Object[] constants = enumType.getEnumConstants();
-			return constants != null ? Math.min(fixedSize, constants.length) : fixedSize;
 		};
 
 		return new PathContainerSizeResolver(directive.path(), directive.sequence(), sizeResolver);
@@ -500,6 +494,33 @@ public final class ManipulatorAnalyzer {
 		}
 		PathContainerSizeResolver pathResolver = (PathContainerSizeResolver)resolver;
 		return new PathContainerSizeResolver(pathResolver.getPattern(), sequence, pathResolver.getCustomizer());
+	}
+
+	private static int capToEnumConstants(@Nullable JvmType containerType, int size) {
+		if (containerType == null) {
+			return size;
+		}
+		Class<?> rawType = containerType.getRawType();
+		List<? extends JvmType> typeVariables = containerType.getTypeVariables();
+		Class<?> enumType = null;
+		if (!typeVariables.isEmpty()) {
+			if (java.util.Set.class.isAssignableFrom(rawType)) {
+				Class<?> elementType = typeVariables.get(0).getRawType();
+				if (elementType.isEnum()) {
+					enumType = elementType;
+				}
+			} else if (Map.class.isAssignableFrom(rawType)) {
+				Class<?> keyType = typeVariables.get(0).getRawType();
+				if (keyType.isEnum()) {
+					enumType = keyType;
+				}
+			}
+		}
+		if (enumType == null) {
+			return size;
+		}
+		Object[] constants = enumType.getEnumConstants();
+		return constants != null ? Math.min(size, constants.length) : size;
 	}
 
 	private static void analyzeSetDirective(

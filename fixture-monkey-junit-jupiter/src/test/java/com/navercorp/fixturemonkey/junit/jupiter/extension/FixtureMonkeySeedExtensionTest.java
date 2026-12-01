@@ -20,7 +20,6 @@ package com.navercorp.fixturemonkey.junit.jupiter.extension;
 import static org.assertj.core.api.BDDAssertions.then;
 
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -68,7 +67,11 @@ class FixtureMonkeySeedExtensionTest {
 	@Seed(1)
 	@RepeatedTest(100)
 	void containerReturnsSame() {
-		List<String> expected = Collections.emptyList();
+		List<String> expected = Arrays.asList(
+			"\u3f0c\u2720\uc128\ua753\u4edb\u79a6\u50ac\u1613\u84ca\u985e\u0c7a\u9639\u77bb",
+			"\u5a75\uc58e\u2f52\u7afb\u00b7\u4fcc\u6b15\u60b3\uc7b8\ud691\u067b\ud090\u7d50\u35d7"
+				+ "\u8735\ua4e3\uba92\ub461\u5878\u8069"
+		);
 
 		List<String> actual = SUT.giveMeOne(new TypeReference<List<String>>() {
 		});
@@ -79,7 +82,13 @@ class FixtureMonkeySeedExtensionTest {
 	@Seed(1)
 	@RepeatedTest(100)
 	void containerMattersOrder() {
-		Set<String> expected = new HashSet<>(Collections.singletonList("㼌✠섨ꝓ仛禦催ᘓ蓊類౺阹瞻"));
+		Set<String> expected = new HashSet<>(Arrays.asList(
+			"\u3f0c\u2720\uc128\ua753\u4edb\u79a6\u50ac\u1613\u84ca\u985e\u0c7a\u9639\u77bb",
+			"\u18ee\u938a\u7187\u637a\uc17e\u58cd\ua73a\ua329\u5785\u51d7\u2749\u511f\u7c90\ubbe9"
+				+ "\u0831\u54e0\ud69b\u413b\u3e66\u4914\u1aff\u742c\ufa44\u4a0a",
+			"\u5a75\uc58e\u2f52\u7afb\u00b7\u4fcc\u6b15\u60b3\uc7b8\ud691\u067b\ud090\u7d50\u35d7"
+				+ "\u8735\ua4e3\uba92\ub461\u5878\u8069"
+		));
 
 		Set<String> actual = SUT.giveMeOne(new TypeReference<Set<String>>() {
 		});
@@ -219,15 +228,8 @@ class FixtureMonkeySeedExtensionTest {
 	@RepeatedTest(100)
 	void mapReturnsSame() {
 		Map<String, Integer> expected = new HashMap<>();
-		expected.put("⽒竻·俌欕悳잸횑ٻ킐結㗗蜵", 286);
-		expected.put("㼌✠섨ꝓ仛禦催ᘓ蓊類౺阹瞻", 29413);
-		expected.put(
-			"뵥刲禮ᣮ鎊熇捺셾壍Ꜻꌩ垅凗❉償粐믩࠱哠횛䄻㹦䤔\u1aff琬梅䨊麅䤺ꁝోᏣ喵鐞唆鳏Սᖠ嫧椃恶凳줦ꢴ繪朕焟ළ莭튒㤰ꋒ疊쯝폍"
-				+ "풎⩤몰烰❫㼜땊㏗箙檉⑰ᾏధ첑㶮縶縍ᣠ퐏퓇굃胀팠铖仺첈╦䒆⧧\u0adc宇໒뢦⦡溸脌簡夣勒婽谞軱䎭ⅽ䈢꼎篃桞\u1afbꏼ"
-				+ "糧ힻꯏ陜锏ꤽى脱䎃퇏筼䴄㕁扥黱넪᠉ῠ畻瓎垮翏ꉙ낧덏슊碑몯⸾漳쮊不ﱞ驇㥷证䏬䥊홌㟪ᅕ减佯媢繳眩ჶ쳿郗᮲షⶨ忉쟂ᡅ褟슰쀾醯廏"
-				+ "鎋痾鄜韞䚘҆醽꼮इ\u0b7c儂钪鋐怰ၤ鰁뎖㨭芣쬋瑅肽躣鮡臮祡눻촯⿅䕗ﵢ洞꙱ζ",
-			-1
-		);
+		expected.put("\u2f52\u7afb\u00b7\u4fcc\u6b15\u60b3\uc7b8\ud691\u067b\ud090\u7d50\u35d7\u8735", 286);
+		expected.put("\u3f0c\u2720\uc128\ua753\u4edb\u79a6\u50ac\u1613\u84ca\u985e\u0c7a\u9639\u77bb", 29413);
 
 		Map<String, Integer> actual = SUT.giveMeOne(new TypeReference<Map<String, Integer>>() {
 		});
@@ -258,8 +260,15 @@ class FixtureMonkeySeedExtensionTest {
 
 		// then — under @Seed(1), every iteration must produce this exact child
 		Child expected = new Child();
-		expected.setLabel("ၤ鰁뎖㨭芣쬋瑅肽躣鮡臮祡눻촯⿅䕗ﵢ洞꙱ζ䓎⽟寙တ铓");
-		expected.setOptions(Collections.emptyList());
+		expected.setLabel("\ub146\u4450\u0441\ub1bd\u1f9a\u4456\u9a80\uf97e\ud5bb\ua4ad\u3310\u12b3\u98b3\u3b9b"
+			+ "\u3109\u2c2f\ubc1e\u598e\uc838\ud7f0");
+		expected.setOptions(Arrays.asList(
+			"\u32d6\u5bb7\u1d32\u8129\u6d5c\uceaf\u9678\u65ef\u9a20\u88d9\u3e9d\u6f6e\u4347\uc1f9"
+				+ "\u9115\ufb23\u809c\u7ac2\ua7f9\u38fa\u7f45\u0572\u9b18\ua79e\u954b\u112d\u89c4\u129d"
+				+ "\u95f4\ua815\uc94d\u9896\u6c76\ucca9\u45db\u920c\u6fa5\u4c43\u8d25\ua522\u8319",
+			"\uaa96\u2316\u32ce\u5fa3\u6d0f\ua276\u40b7\u59e7\ub8c0\u1ed1\u91e9\u7435\u2583\u76fb"
+				+ "\u9736\ud400\uc02b"
+		));
 		then(actual.getChild()).isEqualTo(expected);
 	}
 

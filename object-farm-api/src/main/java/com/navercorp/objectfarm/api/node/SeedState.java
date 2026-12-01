@@ -45,7 +45,6 @@ import java.util.concurrent.atomic.AtomicLong;
 public final class SeedState {
 	private volatile long initialSeed;
 	private final AtomicLong counter;
-	private final AtomicLong containerSizeCounter;
 
 	/**
 	 * Creates a new SeedState with the specified initial seed.
@@ -55,7 +54,6 @@ public final class SeedState {
 	public SeedState(long initialSeed) {
 		this.initialSeed = initialSeed;
 		this.counter = new AtomicLong(0);
-		this.containerSizeCounter = new AtomicLong(0);
 	}
 
 	/**
@@ -72,7 +70,6 @@ public final class SeedState {
 	public void reset(long newSeed) {
 		this.initialSeed = newSeed;
 		this.counter.set(0);
-		this.containerSizeCounter.set(0);
 	}
 
 	/**
@@ -85,16 +82,6 @@ public final class SeedState {
 	 */
 	public SeedScope nextScope() {
 		return new SeedScope(initialSeed, counter.getAndIncrement());
-	}
-
-	/**
-	 * Returns the scope of the next container size sequence number. It is counted apart from {@link #nextScope()},
-	 * so drawing a container size does not change the scopes handed out for anything else.
-	 *
-	 * @return the scope of the next container size sequence number
-	 */
-	public SeedScope nextContainerSizeScope() {
-		return new SeedScope(initialSeed, containerSizeCounter.getAndIncrement());
 	}
 
 	/**
