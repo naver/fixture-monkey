@@ -27,7 +27,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
-import java.util.Random;
 import java.util.function.Function;
 
 import org.apiguardian.api.API;
@@ -57,6 +56,7 @@ import com.navercorp.fixturemonkey.decompose.PropertyFieldExtractor;
 import com.navercorp.fixturemonkey.seed.LazyEvaluationScope;
 import com.navercorp.fixturemonkey.seed.SeedPurpose;
 import com.navercorp.fixturemonkey.tracing.ResolutionTrace;
+import com.navercorp.fixturemonkey.tree.ContainerSizeResolverFactory;
 import com.navercorp.objectfarm.api.expression.PathExpression;
 import com.navercorp.objectfarm.api.input.ContainerDetector;
 import com.navercorp.objectfarm.api.input.FieldExtractor;
@@ -69,7 +69,6 @@ import com.navercorp.objectfarm.api.node.InterfaceResolver;
 import com.navercorp.objectfarm.api.node.SeedScope;
 import com.navercorp.objectfarm.api.tree.PathContainerSizeResolver;
 import com.navercorp.objectfarm.api.tree.PathResolver;
-import com.navercorp.objectfarm.api.type.JvmType;
 
 /**
  * Analyzes {@link PathDirective} instances to extract topology-affecting information.
@@ -100,15 +99,22 @@ public final class ManipulatorAnalyzer {
 	 *                                decomposed object's fields
 	 * @param sampleScope             the seed scope of the sample; each lazy value is evaluated in a scope nested in
 	 *                                it by its path, which the builders it creates are nested in too
+	 * @param containerSizeResolverFactory creates the resolvers of the sizes the directives declare
 	 */
 	public static AnalysisResult analyze(
 		Scope rootScope,
 		@Nullable Function<Property, String> nameResolver,
 		InlinedValueResolver inlinedValueResolver,
-		SeedScope sampleScope
+		SeedScope sampleScope,
+		ContainerSizeResolverFactory containerSizeResolverFactory
 	) {
 		AnalyzedScope declared = new AnalyzedScope(rootScope);
-		PlanningValueStore values = new PlanningValueStore(nameResolver, inlinedValueResolver, sampleScope);
+		PlanningValueStore values = new PlanningValueStore(
+			nameResolver,
+			inlinedValueResolver,
+			sampleScope,
+			containerSizeResolverFactory
+		);
 		boolean strictMode = false;
 		for (PathDirective directive : rootScope.getDirectives()) {
 			if (!strictMode && directive.strict()) {
@@ -295,16 +301,19 @@ public final class ManipulatorAnalyzer {
 		private final Map<PathExpression, Integer> valueOrderByPath = new HashMap<>();
 		private final List<ResolutionTrace.NodeCollision> nodeCollisions = new ArrayList<>();
 		private final SeedScope sampleScope;
+		private final ContainerSizeResolverFactory containerSizeResolverFactory;
 		private final Map<PathExpression, Integer> lazyEvaluationsByPath = new HashMap<>();
 
 		private PlanningValueStore(
 			@Nullable Function<Property, String> nameResolver,
 			InlinedValueResolver inlinedValueResolver,
-			SeedScope sampleScope
+			SeedScope sampleScope,
+			ContainerSizeResolverFactory containerSizeResolverFactory
 		) {
 			this.nameResolver = nameResolver;
 			this.inlinedValueResolver = inlinedValueResolver;
 			this.sampleScope = sampleScope;
+			this.containerSizeResolverFactory = containerSizeResolverFactory;
 		}
 
 		@Override
@@ -441,7 +450,8 @@ public final class ManipulatorAnalyzer {
 				directive,
 				containerSizeResolvers,
 				containerSizeSequenceByPath,
-				latestSizeDirectiveByPath
+				latestSizeDirectiveByPath,
+				containerSizeResolverFactory
 			);
 		}
 
@@ -466,7 +476,8 @@ public final class ManipulatorAnalyzer {
 		SizeDirective directive,
 		List<PathResolver<ContainerSizeResolver>> containerSizeResolvers,
 		Map<PathExpression, Integer> containerSizeSequenceByPath,
-		Map<PathExpression, SizeDirective> latestSizeDirectiveByPath
+		Map<PathExpression, SizeDirective> latestSizeDirectiveByPath,
+		ContainerSizeResolverFactory containerSizeResolverFactory
 	) {
 		PathExpression path = directive.path();
 		int sequence = directive.sequence();
@@ -480,23 +491,18 @@ public final class ManipulatorAnalyzer {
 		}
 		containerSizeSequenceByPath.put(path, sequence);
 		latestSizeDirectiveByPath.put(path, directive);
-		containerSizeResolvers.add(buildExplicitSizeResolver(directive));
+		containerSizeResolvers.add(buildExplicitSizeResolver(directive, containerSizeResolverFactory));
 	}
 
-	private static PathResolver<ContainerSizeResolver> buildExplicitSizeResolver(SizeDirective directive) {
-		ArbitraryContainerInfo containerInfo = directive.containerInfo();
-		int minSize = containerInfo.getElementMinSize();
-		int maxSize = containerInfo.getElementMaxSize();
-
-		ContainerSizeResolver sizeResolver = (containerType, scope) -> {
-			if (minSize == maxSize) {
-				return capToEnumConstants(containerType, minSize);
-			}
-			Random random = SeedPurpose.SIZE.scopeIn(scope).randomFor(containerType.hashCode());
-			return capToEnumConstants(containerType, minSize + random.nextInt(maxSize - minSize + 1));
-		};
-
-		return new PathContainerSizeResolver(directive.path(), directive.sequence(), sizeResolver);
+	private static PathResolver<ContainerSizeResolver> buildExplicitSizeResolver(
+		SizeDirective directive,
+		ContainerSizeResolverFactory containerSizeResolverFactory
+	) {
+		return new PathContainerSizeResolver(
+			directive.path(),
+			directive.sequence(),
+			containerSizeResolverFactory.createContainerSizeResolver(directive.containerInfo())
+		);
 	}
 
 	private static PathResolver<ContainerSizeResolver> declaredAt(
@@ -508,33 +514,6 @@ public final class ManipulatorAnalyzer {
 		}
 		PathContainerSizeResolver pathResolver = (PathContainerSizeResolver)resolver;
 		return new PathContainerSizeResolver(pathResolver.getPattern(), sequence, pathResolver.getCustomizer());
-	}
-
-	private static int capToEnumConstants(@Nullable JvmType containerType, int size) {
-		if (containerType == null) {
-			return size;
-		}
-		Class<?> rawType = containerType.getRawType();
-		List<? extends JvmType> typeVariables = containerType.getTypeVariables();
-		Class<?> enumType = null;
-		if (!typeVariables.isEmpty()) {
-			if (java.util.Set.class.isAssignableFrom(rawType)) {
-				Class<?> elementType = typeVariables.get(0).getRawType();
-				if (elementType.isEnum()) {
-					enumType = elementType;
-				}
-			} else if (Map.class.isAssignableFrom(rawType)) {
-				Class<?> keyType = typeVariables.get(0).getRawType();
-				if (keyType.isEnum()) {
-					enumType = keyType;
-				}
-			}
-		}
-		if (enumType == null) {
-			return size;
-		}
-		Object[] constants = enumType.getEnumConstants();
-		return constants != null ? Math.min(size, constants.length) : size;
 	}
 
 	private static void analyzeSetDirective(

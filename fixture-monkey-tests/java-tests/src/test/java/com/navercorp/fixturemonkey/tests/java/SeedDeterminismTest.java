@@ -137,18 +137,18 @@ class SeedDeterminismTest {
 	@Test
 	void sizeDecisionDoesNotDependOnOtherDecisions() {
 		// given
-		List<String> plain = newNotNullFixtureMonkey(SEED).giveMeBuilder(Order.class)
+		List<List<Integer>> plain = newNotNullFixtureMonkey(SEED).giveMeBuilder(Order.class)
 			.sampleList(SAMPLE_SIZE)
 			.stream()
-			.map(SeedDeterminismTest::shapeExceptItems)
+			.map(SeedDeterminismTest::containerSizesExceptItems)
 			.collect(toList());
 
 		// when
-		List<String> itemsSized = newNotNullFixtureMonkey(SEED).giveMeBuilder(Order.class)
+		List<List<Integer>> itemsSized = newNotNullFixtureMonkey(SEED).giveMeBuilder(Order.class)
 			.size("items", 2)
 			.sampleList(SAMPLE_SIZE)
 			.stream()
-			.map(SeedDeterminismTest::shapeExceptItems)
+			.map(SeedDeterminismTest::containerSizesExceptItems)
 			.collect(toList());
 
 		// then
@@ -165,6 +165,20 @@ class SeedDeterminismTest {
 
 		// then
 		then(second).isEqualTo(first);
+	}
+
+	@Test
+	void explicitSizeRangeDoesNotDependOnElementClass() {
+		// given
+		List<Integer> stringValueSizes = valueSizesOf(new TypeReference<GenericBox<String>>() {
+		});
+
+		// when
+		List<Integer> integerValueSizes = valueSizesOf(new TypeReference<GenericBox<Integer>>() {
+		});
+
+		// then
+		then(integerValueSizes).isEqualTo(stringValueSizes);
 	}
 
 	@Test
@@ -678,9 +692,22 @@ class SeedDeterminismTest {
 		);
 	}
 
-	private static String shapeExceptItems(Order order) {
-		List<Integer> rowSizes = order.getMatrix().stream().map(List::size).collect(toList());
-		return "tags=" + order.getTags().size() + ",stock=" + order.getStock().size() + ",matrix=" + rowSizes;
+	private static <T> List<Integer> valueSizesOf(TypeReference<GenericBox<T>> boxType) {
+		return newNotNullFixtureMonkey(SEED).giveMeBuilder(boxType)
+			.size("values", 1, 3)
+			.sampleList(SAMPLE_SIZE)
+			.stream()
+			.map(box -> box.getValues().size())
+			.collect(toList());
+	}
+
+	private static List<Integer> containerSizesExceptItems(Order order) {
+		List<Integer> sizes = new ArrayList<>();
+		sizes.add(order.getTags().size());
+		sizes.add(order.getStock().size());
+		sizes.add(order.getMatrix().size());
+		order.getMatrix().forEach(row -> sizes.add(row.size()));
+		return sizes;
 	}
 
 	private static String shapeOf(Zoo zoo) {

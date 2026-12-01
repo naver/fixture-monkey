@@ -224,8 +224,13 @@ public final class AssemblyPlanner implements LeafTypeRegistry {
 			? property -> options.getPropertyNameResolver(property).resolve(property)
 			: (Property p) -> p.getName();
 		long analyzeStart = System.nanoTime();
-		AnalysisResult analysisResult =
-			ManipulatorAnalyzer.analyze(scopeSet.getRootScope(), nameResolver, inlinedValueResolver, sampleScope);
+		AnalysisResult analysisResult = ManipulatorAnalyzer.analyze(
+			scopeSet.getRootScope(),
+			nameResolver,
+			inlinedValueResolver,
+			sampleScope,
+			containerSizeResolverFactory
+		);
 		long analyzeTimeNanos = System.nanoTime() - analyzeStart;
 
 		JvmType resolvedRootType = resolveRootType(rootType, analysisResult, options, sampleScope);
