@@ -44,6 +44,7 @@ import com.navercorp.fixturemonkey.customizer.ScopeSet;
 import com.navercorp.fixturemonkey.customizer.SizeDirective;
 import com.navercorp.fixturemonkey.plugin.LeafTypeRegistry;
 import com.navercorp.fixturemonkey.property.JvmNodePropertyFactory;
+import com.navercorp.fixturemonkey.seed.LazyEvaluationScope;
 import com.navercorp.fixturemonkey.tracing.TraceContext;
 import com.navercorp.fixturemonkey.tracing.TraceContextResolutionListener;
 import com.navercorp.fixturemonkey.tree.ContainerSizeResolverFactory;
@@ -185,11 +186,17 @@ public final class AssemblyPlanner implements LeafTypeRegistry {
 	}
 
 	/**
-	 * Returns the seed scope of a new builder, the next scope of this planner's seed.
+	 * Returns the seed scope of a new builder. A builder created while a lazy value is being evaluated — by
+	 * {@code setLazy} or {@code thenApply} — takes a scope nested in the evaluation's, so how many samples came before
+	 * does not change it; any other builder takes the next scope of this planner's seed.
 	 *
 	 * @return the new builder's seed scope
 	 */
 	public SeedScope newBuilderScope() {
+		LazyEvaluationScope lazyEvaluationScope = LazyEvaluationScope.current();
+		if (lazyEvaluationScope != null) {
+			return lazyEvaluationScope.nextBuilder();
+		}
 		resetSeedStateIfSeedChanged();
 		return seedState.nextScope();
 	}
@@ -217,7 +224,7 @@ public final class AssemblyPlanner implements LeafTypeRegistry {
 			: (Property p) -> p.getName();
 		long analyzeStart = System.nanoTime();
 		AnalysisResult analysisResult =
-			ManipulatorAnalyzer.analyze(scopeSet.getRootScope(), nameResolver, inlinedValueResolver);
+			ManipulatorAnalyzer.analyze(scopeSet.getRootScope(), nameResolver, inlinedValueResolver, sampleScope);
 		long analyzeTimeNanos = System.nanoTime() - analyzeStart;
 
 		JvmType resolvedRootType = resolveRootType(rootType, analysisResult, options, sampleScope);

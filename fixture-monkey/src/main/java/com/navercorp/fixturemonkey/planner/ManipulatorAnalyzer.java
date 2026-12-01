@@ -54,6 +54,7 @@ import com.navercorp.fixturemonkey.customizer.SizeDirective;
 import com.navercorp.fixturemonkey.customizer.Values;
 import com.navercorp.fixturemonkey.decompose.DecomposedContainerDetector;
 import com.navercorp.fixturemonkey.decompose.PropertyFieldExtractor;
+import com.navercorp.fixturemonkey.seed.LazyEvaluationScope;
 import com.navercorp.fixturemonkey.seed.SeedPurpose;
 import com.navercorp.fixturemonkey.tracing.ResolutionTrace;
 import com.navercorp.objectfarm.api.expression.PathExpression;
@@ -65,6 +66,7 @@ import com.navercorp.objectfarm.api.input.ValueAnalyzer;
 import com.navercorp.objectfarm.api.node.ContainerSizeResolver;
 import com.navercorp.objectfarm.api.node.GenericTypeResolver;
 import com.navercorp.objectfarm.api.node.InterfaceResolver;
+import com.navercorp.objectfarm.api.node.SeedScope;
 import com.navercorp.objectfarm.api.tree.PathContainerSizeResolver;
 import com.navercorp.objectfarm.api.tree.PathResolver;
 import com.navercorp.objectfarm.api.type.JvmType;
@@ -96,14 +98,17 @@ public final class ManipulatorAnalyzer {
 	 * @param nameResolver            per-property name resolver applied to decomposed child paths
 	 * @param inlinedValueResolver    reconstructs value types a JVM language inlined into the
 	 *                                decomposed object's fields
+	 * @param sampleScope             the seed scope of the sample; each lazy value is evaluated in a scope nested in
+	 *                                it by its path, which the builders it creates are nested in too
 	 */
 	public static AnalysisResult analyze(
 		Scope rootScope,
 		@Nullable Function<Property, String> nameResolver,
-		InlinedValueResolver inlinedValueResolver
+		InlinedValueResolver inlinedValueResolver,
+		SeedScope sampleScope
 	) {
 		AnalyzedScope declared = new AnalyzedScope(rootScope);
-		PlanningValueStore values = new PlanningValueStore(nameResolver, inlinedValueResolver);
+		PlanningValueStore values = new PlanningValueStore(nameResolver, inlinedValueResolver, sampleScope);
 		boolean strictMode = false;
 		for (PathDirective directive : rootScope.getDirectives()) {
 			if (!strictMode && directive.strict()) {
@@ -289,13 +294,17 @@ public final class ManipulatorAnalyzer {
 		private final Map<PathExpression, @Nullable Object> valuesByPath = new HashMap<>();
 		private final Map<PathExpression, Integer> valueOrderByPath = new HashMap<>();
 		private final List<ResolutionTrace.NodeCollision> nodeCollisions = new ArrayList<>();
+		private final SeedScope sampleScope;
+		private final Map<PathExpression, Integer> lazyEvaluationsByPath = new HashMap<>();
 
 		private PlanningValueStore(
 			@Nullable Function<Property, String> nameResolver,
-			InlinedValueResolver inlinedValueResolver
+			InlinedValueResolver inlinedValueResolver,
+			SeedScope sampleScope
 		) {
 			this.nameResolver = nameResolver;
 			this.inlinedValueResolver = inlinedValueResolver;
+			this.sampleScope = sampleScope;
 		}
 
 		@Override
@@ -388,6 +397,20 @@ public final class ManipulatorAnalyzer {
 
 		@Override
 		public void lazy(LazyDirective directive) {
+			LazyEvaluationScope.<@Nullable Void>runIn(nextLazyScope(directive.path()), () -> {
+				evaluateLazy(directive);
+				return null;
+			});
+		}
+
+		private SeedScope nextLazyScope(PathExpression path) {
+			Integer evaluated = lazyEvaluationsByPath.get(path);
+			int evaluation = evaluated != null ? evaluated : 0;
+			lazyEvaluationsByPath.put(path, evaluation + 1);
+			return SeedPurpose.VALUE.lazyScopeIn(sampleScope.at(path)).nested(evaluation);
+		}
+
+		private void evaluateLazy(LazyDirective directive) {
 			if (justPaths.contains(directive.path())) {
 				Object value = directive.lazyArbitrary().getValue();
 				if (!(value instanceof Values.Just)

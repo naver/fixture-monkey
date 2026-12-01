@@ -315,7 +315,7 @@ public final class ValueProjectionAssembler {
 					state.limits.consume(winner.declaredPath, winner.scopeNode);
 				}
 
-				Object resolvedValue = LazyResolver.resolveLazyValue(bestCandidate.value);
+				Object resolvedValue = LazyResolver.resolveLazyValue(bestCandidate.value, currentPath, state);
 				boolean isJustValue = resolvedValue instanceof Values.Just;
 				Object setValue = isJustValue ? ((Values.Just)resolvedValue).getValue() : resolvedValue;
 				boolean declaredAtJustPath = state.scopes.isJustPath(winner.declaredPath);

@@ -49,6 +49,7 @@ final class AssemblyTree {
 	private final Map<String, SeedScope> scopeByPath = new HashMap<>();
 	private final Map<String, Integer> generationsByPath = new HashMap<>();
 	private final Map<String, Integer> introspectionsByPath = new HashMap<>();
+	private final Map<String, Integer> lazyEvaluationsByPath = new HashMap<>();
 
 	AssemblyTree(JvmNodeTree plannedTree, SeedScope sampleScope) {
 		this.plannedTree = plannedTree;
@@ -151,6 +152,10 @@ final class AssemblyTree {
 
 	SeedScope nextIntrospectionScope(PathExpression path) {
 		return SeedPurpose.VALUE.introspectionScopeIn(scopeAt(path)).nested(nextCount(introspectionsByPath, path));
+	}
+
+	SeedScope nextLazyScope(PathExpression path) {
+		return SeedPurpose.VALUE.lazyScopeIn(scopeAt(path)).nested(nextCount(lazyEvaluationsByPath, path));
 	}
 
 	void placeNode(PathExpression path, JvmNode node) {
