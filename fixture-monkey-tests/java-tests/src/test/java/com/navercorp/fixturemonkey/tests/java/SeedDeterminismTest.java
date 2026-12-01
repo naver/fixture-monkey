@@ -213,6 +213,18 @@ class SeedDeterminismTest {
 	}
 
 	@Test
+	void valuesOfEveryKindDoNotDependOnOtherBuildersSampling() {
+		// given
+		String alone = orderValuesOfBuilderB(0);
+
+		// when
+		String afterOtherBuilderSampled = orderValuesOfBuilderB(5);
+
+		// then
+		then(afterOtherBuilderSampled).isEqualTo(alone);
+	}
+
+	@Test
 	void fixedSizesDoNotDependOnOtherBuildersBeingFixed() {
 		// given
 		List<Integer> alone = fixedSizesOfBuilderB(false);
@@ -271,6 +283,45 @@ class SeedDeterminismTest {
 
 		// then
 		then(afterOtherBuilderSampled).isEqualTo(alone);
+	}
+
+	@Test
+	void setArbitraryValuesDoNotDependOnOtherSetArbitraries() {
+		// given
+		List<String> alone = namesSetWithArbitrary(false);
+
+		// when
+		List<String> afterOtherSetArbitrary = namesSetWithArbitrary(true);
+
+		// then
+		then(afterOtherSetArbitrary).isEqualTo(alone);
+	}
+
+	@Test
+	void lazyBuilderValuesDoNotDependOnOtherLazyBuilders() {
+		// given
+		List<String> alone = namesFromLazyBuilder(false);
+
+		// when
+		List<String> afterOtherLazyBuilder = namesFromLazyBuilder(true);
+
+		// then
+		then(afterOtherLazyBuilder).isEqualTo(alone);
+	}
+
+	@Test
+	void lazyElementValuesDoNotDependOnOtherLazyElements() {
+		// given
+		List<List<String>> booksAlone = lazyElementsOf(Shelf::getBooks, true, false);
+		List<List<String>> notesAlone = lazyElementsOf(Shelf::getNotes, false, true);
+
+		// when
+		List<List<String>> booksWithLazyNotes = lazyElementsOf(Shelf::getBooks, true, true);
+		List<List<String>> notesWithLazyBooks = lazyElementsOf(Shelf::getNotes, true, true);
+
+		// then
+		then(booksWithLazyNotes).isEqualTo(booksAlone);
+		then(notesWithLazyBooks).isEqualTo(notesAlone);
 	}
 
 	@Test
@@ -366,6 +417,37 @@ class SeedDeterminismTest {
 		then(afterDirectDraws).isEqualTo(alone);
 	}
 
+	private static List<String> namesFromLazyBuilder(boolean setOtherLazyBuilderFirst) {
+		FixtureMonkey fixtureMonkey = newNotNullFixtureMonkey(SEED);
+		ArbitraryBuilder<Order> builder = fixtureMonkey.giveMeBuilder(Order.class);
+		if (setOtherLazyBuilderFirst) {
+			builder = builder.setLazy("count", () -> fixtureMonkey.giveMeOne(Item.class).getQuantity());
+		}
+		return builder.setLazy("name", () -> fixtureMonkey.giveMeOne(Item.class).getCode())
+			.sampleList(SAMPLE_SIZE)
+			.stream()
+			.map(Order::getName)
+			.collect(toList());
+	}
+
+	private static List<List<String>> lazyElementsOf(
+		Function<Shelf, List<String>> field,
+		boolean lazyBooks,
+		boolean lazyNotes
+	) {
+		FixtureMonkey fixtureMonkey = newNotNullFixtureMonkey(SEED);
+		ArbitraryBuilder<Shelf> builder = fixtureMonkey.giveMeBuilder(Shelf.class)
+			.size("books", 3)
+			.size("notes", 3);
+		if (lazyBooks) {
+			builder = builder.setLazy("books[*]", () -> fixtureMonkey.giveMeOne(String.class));
+		}
+		if (lazyNotes) {
+			builder = builder.setLazy("notes[*]", () -> fixtureMonkey.giveMeOne(String.class));
+		}
+		return builder.sampleList(SAMPLE_SIZE).stream().map(field).collect(toList());
+	}
+
 	private static List<List<String>> booksFromLazyArbitraryAfterDirectJqwikDraws(int directDrawCount) {
 		ArbitraryBuilder<Shelf> builder = newNotNullFixtureMonkey(SEED).giveMeBuilder(Shelf.class)
 			.size("books", 3)
@@ -374,6 +456,18 @@ class SeedDeterminismTest {
 			Arbitraries.integers().sample();
 		}
 		return builder.sampleList(SAMPLE_SIZE).stream().map(Shelf::getBooks).collect(toList());
+	}
+
+	private static List<String> namesSetWithArbitrary(boolean setOtherArbitraryFirst) {
+		ArbitraryBuilder<Order> builder = newNotNullFixtureMonkey(SEED).giveMeBuilder(Order.class);
+		if (setOtherArbitraryFirst) {
+			builder = builder.set("rate", Arbitraries.doubles().between(0, 1));
+		}
+		return builder.set("name", Arbitraries.strings().alpha().ofLength(8))
+			.sampleList(SAMPLE_SIZE)
+			.stream()
+			.map(Order::getName)
+			.collect(toList());
 	}
 
 	private static List<Grade> introspectedGradesOfBuilderB(int builderASampleCount) {
@@ -515,6 +609,16 @@ class SeedDeterminismTest {
 			.stream()
 			.map(value -> value.getType().getClass().getSimpleName())
 			.collect(toList());
+	}
+
+	private static String orderValuesOfBuilderB(int builderASampleCount) {
+		FixtureMonkey fixtureMonkey = newFixtureMonkey(SEED);
+		ArbitraryBuilder<Order> builderA = fixtureMonkey.giveMeBuilder(Order.class);
+		ArbitraryBuilder<Order> builderB = fixtureMonkey.giveMeBuilder(Order.class)
+			.set("name", Arbitraries.strings().alpha().ofLength(8));
+		builderA.sampleList(builderASampleCount);
+
+		return dump(builderB.sampleList(SAMPLE_SIZE));
 	}
 
 	private static String valuesOfBuilderB(int builderASampleCount) {

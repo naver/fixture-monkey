@@ -27,7 +27,7 @@ import com.navercorp.objectfarm.api.node.SeedScope;
  * What is decided at a node. Each purpose draws from its own scope nested in the node's, so the size, the
  * implementation and the value at a node are independent of each other.
  * <p>
- * What introspectors and resolvers draw for a purpose comes from scopes nested in the purpose's own,
+ * What lazy suppliers, introspectors and resolvers draw for a purpose comes from scopes nested in the purpose's own,
  * so it does not repeat what Fixture Monkey draws for the purpose.
  * <p>
  * A purpose nests by its label rather than its name, so renaming a purpose does not change what is drawn.
@@ -38,6 +38,7 @@ public enum SeedPurpose {
 	IMPLEMENTATION("IMPLEMENTATION"),
 	VALUE("VALUE");
 
+	private static final long LAZY_KEY = "lazy".hashCode();
 	private static final long INTROSPECTION_KEY = "introspection".hashCode();
 	private static final long RESOLVER_KEY = "resolver".hashCode();
 
@@ -55,6 +56,16 @@ public enum SeedPurpose {
 	 */
 	public SeedScope scopeIn(SeedScope nodeScope) {
 		return nodeScope.nested(key);
+	}
+
+	/**
+	 * Returns the scope the lazy suppliers evaluated for this purpose at a node draw from.
+	 *
+	 * @param nodeScope the seed scope of the node
+	 * @return the scope of the lazy evaluations of this purpose at the node
+	 */
+	public SeedScope lazyScopeIn(SeedScope nodeScope) {
+		return scopeIn(nodeScope).nested(LAZY_KEY);
 	}
 
 	/**

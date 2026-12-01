@@ -41,7 +41,8 @@ final class SeedScopeSequence {
 		// Kept as "child", the name it had before being renamed to DERIVED. build(), and so sampleStream() and
 		// sampleList(), sample a derived copy, so changing this key would change what they draw for the same seed.
 		DERIVED("child"),
-		FIX("fix");
+		FIX("fix"),
+		BUILDER("builder");
 
 		private final long key;
 
