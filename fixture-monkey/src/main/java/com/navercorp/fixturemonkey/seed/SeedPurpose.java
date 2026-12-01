@@ -25,7 +25,7 @@ import com.navercorp.objectfarm.api.node.SeedScope;
 
 /**
  * What is decided at a node. Each purpose draws from its own scope nested in the node's, so the size, the
- * implementation and the value at a node are independent of each other.
+ * implementation, the value and the scope picked among tied scopes at a node are independent of each other.
  * <p>
  * What lazy suppliers, introspectors and resolvers draw for a purpose comes from scopes nested in the purpose's own,
  * so it does not repeat what Fixture Monkey draws for the purpose.
@@ -36,7 +36,8 @@ import com.navercorp.objectfarm.api.node.SeedScope;
 public enum SeedPurpose {
 	SIZE("SIZE"),
 	IMPLEMENTATION("IMPLEMENTATION"),
-	VALUE("VALUE");
+	VALUE("VALUE"),
+	TIED_SCOPE("TIED_SCOPE");
 
 	private static final long LAZY_KEY = "lazy".hashCode();
 	private static final long INTROSPECTION_KEY = "introspection".hashCode();

@@ -42,8 +42,8 @@ import com.navercorp.objectfarm.api.expression.PathExpression;
 
 /**
  * Looks up the directives of each {@link AnalyzedScope} along the chain of a node during one assembly. A node gets a
- * scope's directive when a node on its chain is selected by the scope and the path from that node down to it matches
- * the directive's path.
+ * scope's directive when a node on its chain is a scope node of the scope and the path from that node down to it
+ * matches the directive's path.
  * <p>
  * The root scope's node is always the node a sample starts from, so its paths are looked up directly, along with
  * what planning expanded it into: its just values, the containers it sized and the order of its values. Its values
@@ -190,11 +190,13 @@ final class ScopeLookup {
 	}
 
 	/**
-	 * Returns whether a defined scope that declared a value selects the node at the end of {@code chain}.
+	 * Returns whether the node at the end of {@code chain} is a scope node of a defined scope that declared a value:
+	 * the scope selects the node and wins the tie there.
 	 */
-	boolean isSelectedByDefinedScopeWithValues(ScopeChain chain) {
+	boolean isScopeNodeOfDefinedScopeWithValues(ScopeChain chain) {
 		for (DefinedScopeEntry entry : definedScopes) {
-			if (!entry.analyzed.getValuesByPath().isEmpty() && chain.selects(entry.selector(), chain.depth())) {
+			if (!entry.analyzed.getValuesByPath().isEmpty()
+				&& chain.selectsAndWinsTie(entry.selector(), chain.depth())) {
 				return true;
 			}
 		}

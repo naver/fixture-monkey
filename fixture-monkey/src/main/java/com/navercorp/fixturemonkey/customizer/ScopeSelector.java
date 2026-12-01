@@ -32,7 +32,8 @@ import com.navercorp.objectfarm.api.node.JvmNode;
 
 /**
  * Selects the nodes that scope a directive: the directive's paths are relative to a selected node and apply to
- * that node and what is inside it.
+ * that node and what is inside it. Where scopes of the same priority select the same node, only the one that wins
+ * the tie there applies; see {@link ScopeChain}.
  * <p>
  * Every selected node is a scope of its own, at whatever depth it sits. Where scopes nest and both direct the
  * same path, the outer scope wins, since it describes its whole object including what is inside.

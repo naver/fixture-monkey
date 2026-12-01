@@ -524,7 +524,7 @@ public final class ValueProjectionAssembler {
 				nullInject = 0.0;
 			}
 
-			if (nullInject > 0 && state.scopes.isSelectedByDefinedScopeWithValues(chain)) {
+			if (nullInject > 0 && state.scopes.isScopeNodeOfDefinedScopeWithValues(chain)) {
 				nullInject = 0.0;
 			}
 
@@ -1704,8 +1704,9 @@ public final class ValueProjectionAssembler {
 		if (scopeSet.hasScopedInstantiators()) {
 			List<JvmNode> chain = state.assemblyTree.ancestorNodes(path);
 			chain.add(node);
-			instantiators =
-				scopeSet.instantiatorsAt(type, ScopeChain.ofNodes(chain, state.properties::matchingPropertyOf));
+			ScopeChain scopeChain =
+				ScopeChain.ofNodes(chain, state.properties::matchingPropertyOf, state.tiedScopeResolver);
+			instantiators = scopeSet.instantiatorsAt(type, scopeChain);
 		} else {
 			instantiators = scopeSet.getGlobalInstantiators();
 		}

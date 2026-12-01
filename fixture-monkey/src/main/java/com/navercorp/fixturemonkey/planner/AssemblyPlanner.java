@@ -42,6 +42,7 @@ import com.navercorp.fixturemonkey.customizer.PathDirective;
 import com.navercorp.fixturemonkey.customizer.ScopeChain;
 import com.navercorp.fixturemonkey.customizer.ScopeSet;
 import com.navercorp.fixturemonkey.customizer.SizeDirective;
+import com.navercorp.fixturemonkey.customizer.TiedScopeResolver;
 import com.navercorp.fixturemonkey.plugin.LeafTypeRegistry;
 import com.navercorp.fixturemonkey.property.JvmNodePropertyFactory;
 import com.navercorp.fixturemonkey.seed.LazyEvaluationScope;
@@ -243,6 +244,7 @@ public final class AssemblyPlanner implements LeafTypeRegistry {
 			ManipulatorAnalyzer.analyze(scopeSet.getDefinedScopes());
 		List<Map.Entry<AnalyzedScope, Map<PathExpression, ArbitraryContainerInfo>>> definedScopeContainerSizes =
 			pathResolverContextFactory.resolveContainerSizes(analyzedDefinedScopes);
+		TiedScopeResolver tiedScopeResolver = TiedScopeResolver.of(scopeSet.getDefinedScopes(), sampleScope);
 
 		Map<Class<?>, InstantiatorProcessResult> instantiators = scopeSet.getGlobalInstantiators();
 
@@ -252,8 +254,9 @@ public final class AssemblyPlanner implements LeafTypeRegistry {
 			resolutionListener,
 			fixed,
 			options,
-			definedScopeInstantiatorChildCandidateResolver(scopeSet, resolvedRootType, options),
-			sampleScope
+			definedScopeInstantiatorChildCandidateResolver(scopeSet, resolvedRootType, options, tiedScopeResolver),
+			sampleScope,
+			tiedScopeResolver
 		);
 
 		ExpansionContext expansionContext = null;
@@ -285,14 +288,16 @@ public final class AssemblyPlanner implements LeafTypeRegistry {
 			typeMetadataCache,
 			analyzeTimeNanos,
 			treeBuildTimeNanos,
-			sampleScope
+			sampleScope,
+			tiedScopeResolver
 		);
 	}
 
 	private @Nullable AncestorAwareResolver<List<JvmNodeCandidate>> definedScopeInstantiatorChildCandidateResolver(
 		ScopeSet scopeSet,
 		JvmType rootType,
-		@Nullable FixtureMonkeyOptions options
+		@Nullable FixtureMonkeyOptions options,
+		TiedScopeResolver tiedScopeResolver
 	) {
 		if (!scopeSet.hasScopedInstantiators()) {
 			return null;
@@ -304,7 +309,7 @@ public final class AssemblyPlanner implements LeafTypeRegistry {
 			chain.add(node);
 			Map<Class<?>, InstantiatorProcessResult> scoped = scopeSet.scopedInstantiatorsAt(
 				Types.normalizeRawType(node.getConcreteType().getRawType()),
-				ScopeChain.ofNodes(chain, JvmNodePropertyFactory.ofChain(chain))
+				ScopeChain.ofNodes(chain, JvmNodePropertyFactory.ofChain(chain), tiedScopeResolver)
 			);
 			if (scoped == null) {
 				return null;

@@ -27,50 +27,67 @@ import org.apiguardian.api.API.Status;
 import org.jspecify.annotations.Nullable;
 
 import com.navercorp.fixturemonkey.api.property.Property;
+import com.navercorp.objectfarm.api.expression.IndexSelector;
 import com.navercorp.objectfarm.api.expression.PathExpression;
 import com.navercorp.objectfarm.api.expression.Segment;
 import com.navercorp.objectfarm.api.node.JvmNode;
+import com.navercorp.objectfarm.api.node.SeedScope;
 
 /**
  * The nodes from the outermost one down to a node, where the scopes that apply to the node are looked up. A scope
- * applies to the node when it selects a node on the chain, the scope node; a directive of the scope reaches the
- * node when its path matches the path from the scope node down to the node.
+ * applies to the node when it has a scope node on the chain; a directive of the scope reaches the node when its path
+ * matches the path from the scope node down to the node.
+ * <p>
+ * A scope <em>selects</em> a node when its selector matches the node ({@link #selects(ScopeSelector, int)}). Scopes
+ * of the same priority that select the same node are tied there, and the {@link TiedScopeResolver} picks one of them
+ * for that node; the picked one <em>wins the tie</em>, and a scope tied with no other always does. A node a scope
+ * selects and wins the tie at is a <em>scope node</em> of the scope
+ * ({@link #selectsAndWinsTie(ScopeSelector, int)}), and only there does the scope apply.
  * <p>
  * Positions on the chain are depths: the outermost node sits at 0 and the node itself at {@link #depth()}.
  */
 @API(since = "1.2.4", status = Status.EXPERIMENTAL)
 public abstract class ScopeChain {
 	private final Function<JvmNode, Property> propertyOf;
+	private final TiedScopeResolver tiedScopeResolver;
 
-	private ScopeChain(Function<JvmNode, Property> propertyOf) {
+	private ScopeChain(Function<JvmNode, Property> propertyOf, TiedScopeResolver tiedScopeResolver) {
 		this.propertyOf = propertyOf;
+		this.tiedScopeResolver = tiedScopeResolver;
 	}
 
 	/**
 	 * Returns the chain of the given nodes, where the segment into each node is its index or name.
 	 *
-	 * @param nodes      the nodes from the outermost one down to the node
-	 * @param propertyOf the property of a node, for scopes not named by a type
+	 * @param nodes             the nodes from the outermost one down to the node
+	 * @param propertyOf        the property of a node, for scopes not named by a type
+	 * @param tiedScopeResolver picks one of the tied scopes looked up on the chain
 	 * @return the chain
 	 */
-	public static ScopeChain ofNodes(List<JvmNode> nodes, Function<JvmNode, Property> propertyOf) {
-		return new NodeScopeChain(nodes, propertyOf);
+	public static ScopeChain ofNodes(
+		List<JvmNode> nodes,
+		Function<JvmNode, Property> propertyOf,
+		TiedScopeResolver tiedScopeResolver
+	) {
+		return new NodeScopeChain(nodes, propertyOf, tiedScopeResolver);
 	}
 
 	/**
 	 * Returns the chain of the nodes {@code path} passes through, found by their paths.
 	 *
-	 * @param path       the path of the node from the outermost one
-	 * @param nodeAt     the node at a path, null when none is placed there
-	 * @param propertyOf the property of a node, for scopes not named by a type
+	 * @param path              the path of the node from the outermost one
+	 * @param nodeAt            the node at a path, null when none is placed there
+	 * @param propertyOf        the property of a node, for scopes not named by a type
+	 * @param tiedScopeResolver picks one of the tied scopes looked up on the chain
 	 * @return the chain
 	 */
 	public static ScopeChain ofPath(
 		PathExpression path,
 		Function<PathExpression, @Nullable JvmNode> nodeAt,
-		Function<JvmNode, Property> propertyOf
+		Function<JvmNode, Property> propertyOf,
+		TiedScopeResolver tiedScopeResolver
 	) {
-		return new PathScopeChain(path, nodeAt, propertyOf);
+		return new PathScopeChain(path, nodeAt, propertyOf, tiedScopeResolver);
 	}
 
 	/**
@@ -89,8 +106,8 @@ public abstract class ScopeChain {
 	public abstract @Nullable JvmNode nodeAt(int depth);
 
 	/**
-	 * Returns the scope node at {@code depth}: the node a scope was found to select there, or the node a sample starts
-	 * from at depth 0.
+	 * Returns the scope node at {@code depth}: the node a scope was found to select and win the tie at there, or the
+	 * node a sample starts from at depth 0.
 	 *
 	 * @param depth the depth of the scope node
 	 * @return the scope node
@@ -109,15 +126,48 @@ public abstract class ScopeChain {
 	public abstract @Nullable Segment segmentAt(int depth);
 
 	/**
-	 * Returns whether {@code scope} selects the node at {@code depth}.
+	 * Returns whether {@code scope} selects the node at {@code depth}: whether its selector matches the node there.
+	 * Ties are not considered, so scopes of the same priority may all select the same node; whether the scope
+	 * applies there is {@link #selectsAndWinsTie(ScopeSelector, int)}.
 	 *
 	 * @param scope the scope
-	 * @param depth the depth of the candidate scope node
-	 * @return true when the node there is selected
+	 * @param depth the depth of the node
+	 * @return true when the selector of the scope matches the node there
 	 */
 	public boolean selects(ScopeSelector scope, int depth) {
 		JvmNode node = nodeAt(depth);
 		return node != null && scope.selects(node, depth, propertyOf);
+	}
+
+	/**
+	 * Returns whether {@code scope} selects the node at {@code depth} and wins the tie there, so the node is a scope
+	 * node of the scope and the scope applies there. Where scopes of the same priority select the node, only the one
+	 * the {@link TiedScopeResolver} picks wins the tie; a scope tied with no other wins wherever it selects.
+	 *
+	 * @param scope the scope
+	 * @param depth the depth of the candidate scope node
+	 * @return true when the scope selects the node there and wins the tie
+	 */
+	public boolean selectsAndWinsTie(ScopeSelector scope, int depth) {
+		return selects(scope, depth) && tiedScopeResolver.winsTie(scope, depth, this);
+	}
+
+	SeedScope seedScopeAt(SeedScope sampleScope, int depth) {
+		SeedScope seedScope = sampleScope;
+		for (int i = 0; i < depth; i++) {
+			Segment segment = segmentAt(i);
+			if (segment != null) {
+				seedScope = seedScope.nested(positionKey(segment));
+			}
+		}
+		return seedScope;
+	}
+
+	private static long positionKey(Segment segment) {
+		if (!segment.isSingleSelector() || segment.getFirstSelector() instanceof IndexSelector) {
+			return segment.toExpression().hashCode();
+		}
+		return segment.getFirstSelector().toExpression().hashCode();
 	}
 
 	/**
@@ -164,30 +214,30 @@ public abstract class ScopeChain {
 	}
 
 	/**
-	 * Returns the depth of the node {@code scope} selects from which {@code relativePath} reaches the node itself.
+	 * Returns the depth of the scope node of {@code scope} from which {@code relativePath} reaches the node itself.
 	 *
 	 * @param scope        the scope
-	 * @param relativePath the path relative to a node the scope selects
-	 * @return the scope depth, or -1 when the path does not reach the node from a node the scope selects
+	 * @param relativePath the path relative to a scope node of the scope
+	 * @return the scope depth, or -1 when the path does not reach the node from a scope node of the scope
 	 */
 	public int scopeDepthOf(ScopeSelector scope, PathExpression relativePath) {
 		int scopeDepth = depth() - relativePath.depth();
-		return matchesBelow(scopeDepth, relativePath) && selects(scope, scopeDepth) ? scopeDepth : -1;
+		return matchesBelow(scopeDepth, relativePath) && selectsAndWinsTie(scope, scopeDepth) ? scopeDepth : -1;
 	}
 
 	/**
-	 * Returns the depth of the node {@code scope} selects, at most {@code scopeDepthLimit} deep, from which
+	 * Returns the depth of the scope node of {@code scope}, at most {@code scopeDepthLimit} deep, from which
 	 * {@code relativePath} reaches past the node itself.
 	 *
 	 * @param scope           the scope
-	 * @param relativePath    the path relative to a node the scope selects
+	 * @param relativePath    the path relative to a scope node of the scope
 	 * @param scopeDepthLimit the deepest scope node to look at
 	 * @return the scope depth, or -1 when the path does not reach below the node
 	 */
 	public int scopeDepthBelow(ScopeSelector scope, PathExpression relativePath, int scopeDepthLimit) {
 		int maxScopeDepth = Math.min(depth(), scopeDepthLimit);
 		for (int scopeDepth = 0; scopeDepth <= maxScopeDepth; scopeDepth++) {
-			if (patternSegmentBelow(scopeDepth, relativePath) != null && selects(scope, scopeDepth)) {
+			if (patternSegmentBelow(scopeDepth, relativePath) != null && selectsAndWinsTie(scope, scopeDepth)) {
 				return scopeDepth;
 			}
 		}
@@ -196,10 +246,10 @@ public abstract class ScopeChain {
 
 	/**
 	 * Returns the segment of {@code relativePath} right below the node itself when it reaches past the node from a
-	 * node {@code scope} selects, at most {@code scopeDepthLimit} deep.
+	 * scope node of {@code scope}, at most {@code scopeDepthLimit} deep.
 	 *
 	 * @param scope           the scope
-	 * @param relativePath    the path relative to a node the scope selects
+	 * @param relativePath    the path relative to a scope node of the scope
 	 * @param scopeDepthLimit the deepest scope node to look at
 	 * @return the segment below, or null when the path does not reach below the node
 	 */
@@ -221,8 +271,12 @@ public abstract class ScopeChain {
 	private static final class NodeScopeChain extends ScopeChain {
 		private final List<JvmNode> nodes;
 
-		private NodeScopeChain(List<JvmNode> nodes, Function<JvmNode, Property> propertyOf) {
-			super(propertyOf);
+		private NodeScopeChain(
+			List<JvmNode> nodes,
+			Function<JvmNode, Property> propertyOf,
+			TiedScopeResolver tiedScopeResolver
+		) {
+			super(propertyOf, tiedScopeResolver);
 			this.nodes = nodes;
 		}
 
@@ -255,9 +309,10 @@ public abstract class ScopeChain {
 		private PathScopeChain(
 			PathExpression path,
 			Function<PathExpression, @Nullable JvmNode> nodeAt,
-			Function<JvmNode, Property> propertyOf
+			Function<JvmNode, Property> propertyOf,
+			TiedScopeResolver tiedScopeResolver
 		) {
-			super(propertyOf);
+			super(propertyOf, tiedScopeResolver);
 			this.path = path;
 			this.nodeAt = nodeAt;
 		}
