@@ -39,7 +39,6 @@ class ConcreteTypeResolverTest {
 
 	private static final ConcreteTypeResolver SUT = new ConcreteTypeResolver(
 		JavaNodeContext.builder()
-			.seed(-1L)
 			.containerSizeResolver(new FixedContainerSizeResolver(1))
 			.build()
 	);
