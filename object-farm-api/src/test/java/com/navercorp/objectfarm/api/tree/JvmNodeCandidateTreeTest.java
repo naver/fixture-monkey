@@ -50,7 +50,6 @@ class JvmNodeCandidateTreeTest {
 		new FixedContainerSizeResolver(2);
 
 	public static final JavaNodeContext CONTEXT = JavaNodeContext.builder()
-		.seed(-1L)
 		.nodePromoters(Collections.emptyList())
 		.containerSizeResolver(CONTAINER_SIZE_RESOLVER)
 		.interfaceResolver(

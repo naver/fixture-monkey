@@ -56,7 +56,6 @@ class JavaNodeTest {
 		)
 	);
 	public static final JavaNodeContext CONTEXT = JavaNodeContext.builder()
-		.seed(-1L)
 		.nodePromoters(Collections.singletonList(PROMOTER))
 		.containerSizeResolver(CONTAINER_SIZE_RESOLVER)
 		.build();

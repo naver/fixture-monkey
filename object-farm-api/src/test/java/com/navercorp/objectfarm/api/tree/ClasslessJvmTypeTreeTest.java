@@ -45,7 +45,6 @@ import com.navercorp.objectfarm.api.type.ReflectiveJvmType;
 
 class ClasslessJvmTypeTreeTest {
 	private static final JavaNodeContext CONTEXT = JavaNodeContext.builder()
-		.seed(-1L)
 		.nodePromoters(Arrays.asList(new JavaMapNodePromoter(), new JavaObjectNodePromoter()))
 		.containerSizeResolver(new FixedContainerSizeResolver(1))
 		.addCustomGenerator(new ClasslessNodeCandidateGenerator())

@@ -49,7 +49,6 @@ class JvmNodeTreeTest {
 	);
 
 	private static final JavaNodeContext CONTEXT = JavaNodeContext.builder()
-		.seed(-1L)
 		.nodePromoters(PROMOTERS)
 		.containerSizeResolver(FIXED_SIZE_RESOLVER)
 		.build();
@@ -262,7 +261,6 @@ class JvmNodeTreeTest {
 	void transformWithNoPromoterShouldThrowException() {
 		// given
 		JavaNodeContext emptyPromoterContext = JavaNodeContext.builder()
-			.seed(-1L)
 			.nodePromoters(Collections.emptyList())
 			.containerSizeResolver(FIXED_SIZE_RESOLVER)
 			.build();
