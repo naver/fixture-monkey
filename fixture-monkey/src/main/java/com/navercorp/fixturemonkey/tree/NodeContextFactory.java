@@ -401,10 +401,10 @@ public final class NodeContextFactory {
 
 		@Override
 		public List<JvmType> listCandidates(JvmType type, SeedScope scope) {
-			return SeedScope.runIn(
-				SeedPurpose.IMPLEMENTATION.resolverScopeIn(scope, type.hashCode()),
-				() -> candidatesFromOptions(type)
-			);
+			SeedScope resolverScope = SeedPurpose.IMPLEMENTATION.resolverScopeIn(scope, type.hashCode());
+			try (SeedScope.Activation ignored = resolverScope.activate()) {
+				return candidatesFromOptions(type);
+			}
 		}
 
 		private List<JvmType> candidatesFromOptions(JvmType type) {

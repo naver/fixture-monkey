@@ -1071,10 +1071,9 @@ public final class JvmNodeTreeTransformer {
 		for (JvmContainerNodeGenerator generator : context.getContainerNodeGenerators()) {
 			if (generator.isSupported(containerNode.getConcreteType())) {
 				SeedScope scope = scopeAt(path);
-				return SeedScope.runIn(
-					scope.nested(CONTAINER_ELEMENTS_SCOPE_KEY),
-					() -> generator.generateContainerElements(containerNode, context, sizeResolver, scope)
-				);
+				try (SeedScope.Activation ignored = scope.nested(CONTAINER_ELEMENTS_SCOPE_KEY).activate()) {
+					return generator.generateContainerElements(containerNode, context, sizeResolver, scope);
+				}
 			}
 		}
 		return new ArrayList<>();

@@ -406,10 +406,10 @@ public final class ManipulatorAnalyzer {
 
 		@Override
 		public void lazy(LazyDirective directive) {
-			LazyEvaluationScope.<@Nullable Void>runIn(nextLazyScope(directive.path()), () -> {
+			SeedScope lazyScope = nextLazyScope(directive.path());
+			try (LazyEvaluationScope.Activation ignored = LazyEvaluationScope.activate(lazyScope)) {
 				evaluateLazy(directive);
-				return null;
-			});
+			}
 		}
 
 		private SeedScope nextLazyScope(PathExpression path) {
