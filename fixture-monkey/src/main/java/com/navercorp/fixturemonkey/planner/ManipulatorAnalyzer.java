@@ -180,7 +180,12 @@ public final class ManipulatorAnalyzer {
 			declared.overrideCustomizersAt(path);
 			values.lazy((LazyDirective)directive);
 		} else if (directive instanceof SizeDirective) {
-			values.size((SizeDirective)directive);
+			SizeDirective size = (SizeDirective)directive;
+			values.size(size);
+			if (size.min() > 0) {
+				values.clearNull(path);
+				declared.markNotNull(path, directive.sequence());
+			}
 		}
 	}
 
