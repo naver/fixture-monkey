@@ -23,6 +23,7 @@ import static org.assertj.core.api.BDDAssertions.then;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -199,6 +200,34 @@ class ReflectionsTest {
 			.contains("parentName", "firstChildName", "leafChildName", "isAnimal");
 	}
 
+	@Test
+	void findFieldsStaticFieldDoesNotHideInheritedInstanceField() {
+		// given
+		Class<?> clazz = StaticShadowChild.class;
+
+		// when
+		List<Field> actual = Reflections.findFields(clazz);
+
+		then(actual)
+			.filteredOn(it -> it.getName().equals("name"))
+			.singleElement()
+			.satisfies(it -> then(Modifier.isStatic(it.getModifiers())).isFalse());
+	}
+
+	@Test
+	void findFieldsInterfaceConstantDoesNotHideSuperclassInstanceField() {
+		// given
+		Class<?> clazz = ConstantShadowChild.class;
+
+		// when
+		List<Field> actual = Reflections.findFields(clazz);
+
+		then(actual)
+			.filteredOn(it -> it.getName().equals("name"))
+			.singleElement()
+			.satisfies(it -> then(Modifier.isStatic(it.getModifiers())).isFalse());
+	}
+
 	private interface Person {
 		boolean isAnimal = false;
 	}
@@ -236,5 +265,24 @@ class ReflectionsTest {
 
 	private abstract static class Parent implements Person {
 		private int parentName;
+	}
+
+	private static class StaticShadowBase {
+		private String name;
+	}
+
+	private static class StaticShadowChild extends StaticShadowBase {
+		private static String name = "constant";
+	}
+
+	private interface NameConstant {
+		String name = "constant";
+	}
+
+	private static class ConstantShadowBase {
+		private String name;
+	}
+
+	private static class ConstantShadowChild extends ConstantShadowBase implements NameConstant {
 	}
 }

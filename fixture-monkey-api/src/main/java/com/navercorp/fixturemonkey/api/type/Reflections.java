@@ -24,6 +24,7 @@ import static java.util.stream.Collectors.toList;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -153,7 +154,12 @@ public abstract class Reflections {
 	private static List<Field> toUniqueFieldNameList(List<Field> fields) {
 		Map<String, Field> uniqueFields = new LinkedHashMap<>();
 		for (Field field : fields) {
-			uniqueFields.put(field.getName(), field); // the most derived declaration wins
+			// the most derived declaration wins, but a static field never hides an instance field
+			uniqueFields.merge(field.getName(), field, (existing, candidate) ->
+				Modifier.isStatic(candidate.getModifiers()) && !Modifier.isStatic(existing.getModifiers())
+					? existing
+					: candidate
+			);
 		}
 		return new ArrayList<>(uniqueFields.values());
 	}
