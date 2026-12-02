@@ -77,6 +77,7 @@ import com.navercorp.fixturemonkey.property.JvmNodePropertyFactory;
 import com.navercorp.fixturemonkey.seed.SeedPurpose;
 import com.navercorp.objectfarm.api.expression.PathExpression;
 import com.navercorp.objectfarm.api.input.ContainerDetector;
+import com.navercorp.objectfarm.api.node.ContainerSizeResolver;
 import com.navercorp.objectfarm.api.node.JavaNode;
 import com.navercorp.objectfarm.api.node.JvmMapEntryNode;
 import com.navercorp.objectfarm.api.node.JvmMapNode;
@@ -87,6 +88,7 @@ import com.navercorp.objectfarm.api.nodecandidate.CreationMethod;
 import com.navercorp.objectfarm.api.nodecandidate.FieldAccessCreationMethod;
 import com.navercorp.objectfarm.api.nodecandidate.MethodInvocationCreationMethod;
 import com.navercorp.objectfarm.api.tree.JvmNodeTree;
+import com.navercorp.objectfarm.api.tree.PathResolverContext;
 import com.navercorp.objectfarm.api.type.JvmType;
 import com.navercorp.objectfarm.api.type.ReflectiveJvmType;
 
@@ -275,8 +277,9 @@ public final class ValueProjectionAssembler {
 				);
 			}
 
+			boolean sizableString = isSizableString(node, currentRawType, state);
 			boolean isValueSet = state.candidates.contains(currentPath);
-			boolean hasChildValues = state.pathIndex.hasChildPaths(currentPath);
+			boolean hasChildValues = !sizableString && state.pathIndex.hasChildPaths(currentPath);
 
 			// set("field", null) vs child values priority:
 			// If null was set AFTER all child values, null wins. Otherwise children win.
@@ -301,6 +304,15 @@ public final class ValueProjectionAssembler {
 				? PathMatcher.findWinningCandidate(currentPath, state)
 				: null;
 			ScopeChain chain = state.chainOf(currentPath);
+			if (sizableString && winner != null && state.scopes.hasOutrankingSizeAt(
+				chain,
+				currentPath,
+				winner.candidate.precedence,
+				winner.scopeDepth
+			)) {
+				winner = null;
+				isValueSet = false;
+			}
 			if (!hasChildValues
 				&& winner == null
 				&& (state.scopes.hasDefinedScopeNotNullAt(chain)
@@ -524,6 +536,11 @@ public final class ValueProjectionAssembler {
 				nullInject = 0.0;
 			}
 
+			Integer stringLength = sizableString ? resolveStringLength(node, currentPath, state) : null;
+			if (stringLength != null) {
+				nullInject = 0.0;
+			}
+
 			if (nullInject > 0 && state.scopes.isScopeNodeOfDefinedScopeWithValues(chain)) {
 				nullInject = 0.0;
 			}
@@ -650,7 +667,7 @@ public final class ValueProjectionAssembler {
 			LazyArbitrary<PropertyPath> lazyPropertyPath = LazyArbitrary.lazy(() -> propertyPath);
 
 			ArbitraryGeneratorContext context = new ArbitraryGeneratorContext(
-				nodeProperty,
+				stringLength != null ? new SizedStringProperty(nodeProperty, stringLength) : nodeProperty,
 				arbitraryProperty,
 				childArbitraryProperties,
 				parentContext,
@@ -1691,6 +1708,29 @@ public final class ValueProjectionAssembler {
 			pending.addAll(state.assemblyTree.childrenOf(below));
 		}
 		return types;
+	}
+
+	private static boolean isSizableString(JvmNode node, Class<?> rawType, AssemblyState state) {
+		if (rawType != String.class) {
+			return false;
+		}
+		JvmNode parent = state.assemblyTree.parentOf(node);
+		return parent == null || !isSingleElementWrapper(parent.getConcreteType().getRawType());
+	}
+
+	private static @Nullable Integer resolveStringLength(JvmNode node, PathExpression path, AssemblyState state) {
+		PathResolverContext resolverContext = state.context.getPlan().getResolverContext();
+		Optional<ContainerSizeResolver> declared = resolverContext.findContainerSizeResolver(path);
+		if (!declared.isPresent()) {
+			declared = resolverContext.findAncestorAwareContainerSizeResolver(
+				node,
+				state.assemblyTree.ancestorNodes(path)
+			);
+		}
+		if (!declared.isPresent()) {
+			return null;
+		}
+		return declared.get().resolveContainerSize(node.getConcreteType(), resolverContext.getSampleScope().at(path));
 	}
 
 	private static @Nullable ArbitraryIntrospector introspectorFor(
