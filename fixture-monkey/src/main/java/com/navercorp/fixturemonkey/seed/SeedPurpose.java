@@ -80,8 +80,8 @@ public enum SeedPurpose {
 	}
 
 	/**
-	 * Returns the scope what a resolver or a plugin draws at a node for this purpose comes from, run with
-	 * {@link SeedScope#runIn}.
+	 * Returns the scope what a resolver or a plugin draws at a node for this purpose comes from, made current with
+	 * {@link SeedScope#activate()}.
 	 *
 	 * @param nodeScope the seed scope of the node
 	 * @param typeHash  the hash of the type drawn for

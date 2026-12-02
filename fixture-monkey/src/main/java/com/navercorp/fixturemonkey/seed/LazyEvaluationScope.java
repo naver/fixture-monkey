@@ -18,8 +18,6 @@
 
 package com.navercorp.fixturemonkey.seed;
 
-import java.util.function.Supplier;
-
 import org.apiguardian.api.API;
 import org.apiguardian.api.API.Status;
 import org.jspecify.annotations.Nullable;
@@ -39,34 +37,66 @@ public final class LazyEvaluationScope {
 	}
 
 	/**
-	 * Runs {@code action} as the evaluation of a lazy value: the values it draws come from {@code lazyScope}, as
-	 * {@link SeedScope#runIn} does, and every builder it creates takes a scope nested in {@code lazyScope}.
+	 * Starts the evaluation of a lazy value on this thread until the returned activation is closed: the values drawn
+	 * meanwhile come from {@code lazyScope}, as {@link SeedScope#activate()} makes them, and every builder created
+	 * meanwhile takes a scope nested in {@code lazyScope}. Use try-with-resources to guarantee the evaluation ends.
 	 *
 	 * @param lazyScope the seed scope of the lazy value's evaluation
-	 * @param action    the evaluation, drawing values and creating builders
-	 * @param <T>       the result type
-	 * @return the action's result
+	 * @return the activation to close when the lazy value is evaluated
 	 */
-	public static <T> T runIn(SeedScope lazyScope, Supplier<T> action) {
+	public static Activation activate(SeedScope lazyScope) {
 		LazySeedScopeSource outer = CURRENT.get();
-		CURRENT.set(new LazySeedScopeSource(lazyScope));
-		try {
-			return SeedScope.runIn(lazyScope, action);
-		} finally {
+		LazySeedScopeSource source = new LazySeedScopeSource(lazyScope);
+		CURRENT.set(source);
+		return new Activation(source, outer, lazyScope.activate());
+	}
+
+	/**
+	 * Returns the source of the builder scopes of the lazy value being evaluated on this thread by
+	 * {@link #activate(SeedScope)}.
+	 *
+	 * @return the current source, or null when no lazy value is being evaluated on this thread
+	 */
+	public static @Nullable LazySeedScopeSource currentSource() {
+		return CURRENT.get();
+	}
+
+	/**
+	 * The evaluation of a lazy value started on a thread by {@link #activate(SeedScope)}. Closing it ends the
+	 * evaluation and restores the evaluation and the random that were current before, when it is still the current
+	 * one. Safe to close multiple times.
+	 */
+	public static final class Activation implements AutoCloseable {
+		private final LazySeedScopeSource source;
+		private final @Nullable LazySeedScopeSource outer;
+		private final SeedScope.Activation seedScopeActivation;
+		private boolean closed;
+
+		private Activation(
+			LazySeedScopeSource source,
+			@Nullable LazySeedScopeSource outer,
+			SeedScope.Activation seedScopeActivation
+		) {
+			this.source = source;
+			this.outer = outer;
+			this.seedScopeActivation = seedScopeActivation;
+		}
+
+		@Override
+		public void close() {
+			if (closed) {
+				return;
+			}
+			closed = true;
+			seedScopeActivation.close();
+			if (CURRENT.get() != source) {
+				return;
+			}
 			if (outer != null) {
 				CURRENT.set(outer);
 			} else {
 				CURRENT.remove();
 			}
 		}
-	}
-
-	/**
-	 * Returns the source of the builder scopes of the lazy value being evaluated on this thread by {@link #runIn}.
-	 *
-	 * @return the current source, or null when no lazy value is being evaluated on this thread
-	 */
-	public static @Nullable LazySeedScopeSource currentSource() {
-		return CURRENT.get();
 	}
 }

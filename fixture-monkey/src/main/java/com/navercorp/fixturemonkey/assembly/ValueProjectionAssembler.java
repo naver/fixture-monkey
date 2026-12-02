@@ -778,12 +778,14 @@ public final class ValueProjectionAssembler {
 		@SuppressWarnings("deprecation")
 		CandidateConcretePropertyResolver resolver = options.getCandidateConcretePropertyResolver(interfaceProperty);
 		SeedScope nodeScope = state.assemblyTree.scopeAt(currentPath);
-		List<Property> implementations = resolver != null
-			? SeedScope.runIn(
-				SeedPurpose.IMPLEMENTATION.resolverScopeIn(nodeScope, node.getConcreteType().hashCode()),
-				() -> resolver.resolve(interfaceProperty)
-			)
-			: Collections.emptyList();
+		List<Property> implementations = Collections.emptyList();
+		if (resolver != null) {
+			int typeHash = node.getConcreteType().hashCode();
+			SeedScope resolverScope = SeedPurpose.IMPLEMENTATION.resolverScopeIn(nodeScope, typeHash);
+			try (SeedScope.Activation ignored = resolverScope.activate()) {
+				implementations = resolver.resolve(interfaceProperty);
+			}
+		}
 
 		if (implementations == null || implementations.isEmpty()) {
 			return CombinableArbitrary.NOT_GENERATED;
@@ -1817,7 +1819,9 @@ public final class ValueProjectionAssembler {
 	}
 
 	private static <T> T inIntrospectionScope(PathExpression path, AssemblyState state, Supplier<T> introspection) {
-		return SeedScope.runIn(state.assemblyTree.nextIntrospectionScope(path), introspection);
+		try (SeedScope.Activation ignored = state.assemblyTree.nextIntrospectionScope(path).activate()) {
+			return introspection.get();
+		}
 	}
 
 	private static <T> CombinableArbitrary<T> scoped(
