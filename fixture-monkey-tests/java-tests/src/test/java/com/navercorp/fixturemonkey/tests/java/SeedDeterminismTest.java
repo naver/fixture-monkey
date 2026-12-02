@@ -55,7 +55,7 @@ import com.navercorp.fixturemonkey.api.plugin.InterfacePlugin;
 import com.navercorp.fixturemonkey.api.property.DefaultContainerElementProperty;
 import com.navercorp.fixturemonkey.api.property.Property;
 import com.navercorp.fixturemonkey.api.property.TypeParameterProperty;
-import com.navercorp.fixturemonkey.api.random.Randoms;
+import com.navercorp.fixturemonkey.api.random.SeedClaim;
 import com.navercorp.fixturemonkey.api.type.TypeReference;
 import com.navercorp.fixturemonkey.jackson.plugin.JacksonPlugin;
 import com.navercorp.fixturemonkey.tests.java.specs.JacksonSpecs.JsonTypeInfoIdName;
@@ -73,7 +73,7 @@ class SeedDeterminismTest {
 
 	private static final ContainerPropertyGenerator POCKET_SIZE_DRAWN_BY_GENERATOR = context -> {
 		Property property = context.getProperty();
-		int size = Randoms.nextInt(10);
+		int size = SeedClaim.current().nextInt(10);
 		List<Property> elements = new ArrayList<>();
 		for (int index = 0; index < size; index++) {
 			elements.add(new DefaultContainerElementProperty(
@@ -99,7 +99,7 @@ class SeedDeterminismTest {
 	};
 
 	private static final ArbitraryIntrospector GRADE_PICKED_ON_INTROSPECTION = context -> {
-		Grade picked = Grade.values()[Randoms.nextInt(Grade.values().length)];
+		Grade picked = Grade.values()[SeedClaim.current().nextInt(Grade.values().length)];
 		return new ArbitraryIntrospectorResult(CombinableArbitrary.from(picked));
 	};
 
@@ -124,10 +124,12 @@ class SeedDeterminismTest {
 		// when
 		SCENARIOS.forEach((name, scenario) -> {
 			FixtureMonkey fixtureMonkey = newFixtureMonkey(SEED);
-			Randoms.newGlobalSeed(SEED);
-			cold.put(name, dump(scenario.apply(fixtureMonkey)));
-			Randoms.newGlobalSeed(SEED);
-			warm.put(name, dump(scenario.apply(fixtureMonkey)));
+			try (SeedClaim ignored = SeedClaim.establish(SEED)) {
+				cold.put(name, dump(scenario.apply(fixtureMonkey)));
+			}
+			try (SeedClaim ignored = SeedClaim.establish(SEED)) {
+				warm.put(name, dump(scenario.apply(fixtureMonkey)));
+			}
 		});
 
 		// then
@@ -245,6 +247,18 @@ class SeedDeterminismTest {
 
 		// when
 		List<Integer> afterOtherBuilderFixed = fixedSizesOfBuilderB(true);
+
+		// then
+		then(afterOtherBuilderFixed).isEqualTo(alone);
+	}
+
+	@Test
+	void unspecifiedFixedSizesDoNotDependOnOtherBuildersBeingFixed() {
+		// given
+		List<Integer> alone = unspecifiedFixedSizesOfBuilderB(false);
+
+		// when
+		List<Integer> afterOtherBuilderFixed = unspecifiedFixedSizesOfBuilderB(true);
 
 		// then
 		then(afterOtherBuilderFixed).isEqualTo(alone);
@@ -550,7 +564,7 @@ class SeedDeterminismTest {
 			if (context.getResolvedType() != Grade.class) {
 				return delegate.generate(context);
 			}
-			Grade picked = Grade.values()[Randoms.nextInt(Grade.values().length)];
+			Grade picked = Grade.values()[SeedClaim.current().nextInt(Grade.values().length)];
 			return CombinableArbitrary.from(picked);
 		};
 	}
@@ -620,6 +634,16 @@ class SeedDeterminismTest {
 		ArbitraryBuilder<Order> builderB = sizedOrderBuilder(fixtureMonkey);
 		if (fixOtherBuilderFirst) {
 			builderA.fixed();
+		}
+		return containerSizes(builderB.fixed().sample());
+	}
+
+	private static List<Integer> unspecifiedFixedSizesOfBuilderB(boolean fixOtherBuilderFirst) {
+		FixtureMonkey fixtureMonkey = newNotNullFixtureMonkey(SEED);
+		ArbitraryBuilder<Order> builderA = fixtureMonkey.giveMeBuilder(Order.class);
+		ArbitraryBuilder<Order> builderB = fixtureMonkey.giveMeBuilder(Order.class);
+		if (fixOtherBuilderFirst) {
+			builderA.fixed().sample();
 		}
 		return containerSizes(builderB.fixed().sample());
 	}

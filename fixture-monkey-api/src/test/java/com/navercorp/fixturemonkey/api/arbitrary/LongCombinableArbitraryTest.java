@@ -26,7 +26,7 @@ import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
 
-import com.navercorp.fixturemonkey.api.random.Randoms;
+import com.navercorp.fixturemonkey.api.random.SeedClaim;
 
 class LongCombinableArbitraryTest {
 	@Test
@@ -41,7 +41,7 @@ class LongCombinableArbitraryTest {
 	@Test
 	void combinedDrawsEdgeCases() {
 		// given
-		Randoms.newGlobalSeed(20261201L);
+		SeedClaim.applyBuilderSeed(20261201L);
 
 		// when
 		List<Long> actual = IntStream.range(0, 2000)

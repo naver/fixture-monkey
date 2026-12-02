@@ -29,7 +29,7 @@ import com.navercorp.fixturemonkey.api.generator.ArbitraryGeneratorContext;
 import com.navercorp.fixturemonkey.api.matcher.Matcher;
 import com.navercorp.fixturemonkey.api.matcher.Matchers;
 import com.navercorp.fixturemonkey.api.property.Property;
-import com.navercorp.fixturemonkey.api.random.Randoms;
+import com.navercorp.fixturemonkey.api.random.SeedClaim;
 
 @API(since = "0.4.0", status = Status.MAINTAINED)
 public final class BooleanIntrospector implements ArbitraryIntrospector, Matcher {
@@ -47,7 +47,7 @@ public final class BooleanIntrospector implements ArbitraryIntrospector, Matcher
 		List<Boolean> booleans = Arrays.asList(true, false);
 
 		return new ArbitraryIntrospectorResult(
-			CombinableArbitrary.from(() -> booleans.get(Randoms.nextInt(2)))
+			CombinableArbitrary.from(() -> booleans.get(SeedClaim.current().nextInt(2)))
 		);
 	}
 }

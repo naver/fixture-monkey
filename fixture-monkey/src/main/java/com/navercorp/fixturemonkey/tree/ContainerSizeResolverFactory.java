@@ -36,7 +36,6 @@ import com.navercorp.fixturemonkey.property.JvmNodePropertyFactory;
 import com.navercorp.fixturemonkey.seed.SeedPurpose;
 import com.navercorp.objectfarm.api.node.ContainerSizeResolver;
 import com.navercorp.objectfarm.api.node.SeedScope;
-import com.navercorp.objectfarm.api.node.SeedState;
 import com.navercorp.objectfarm.api.type.JvmType;
 
 /**
@@ -47,12 +46,6 @@ import com.navercorp.objectfarm.api.type.JvmType;
 @API(since = "1.2.4", status = Status.EXPERIMENTAL)
 public final class ContainerSizeResolverFactory {
 	private static final ArbitraryContainerInfo DEFAULT_BOUNDS = new ArbitraryContainerInfo(0, 3);
-
-	private final SeedState seedState;
-
-	public ContainerSizeResolverFactory(SeedState seedState) {
-		this.seedState = seedState;
-	}
 
 	/**
 	 * Creates a ContainerSizeResolver that sizes containers within the bounds of a declared size.
@@ -76,12 +69,18 @@ public final class ContainerSizeResolverFactory {
 
 	/**
 	 * Creates a deterministic ContainerSizeResolver for fixed() mode: every container of a type gets the same size
-	 * wherever it sits, so the scope a container is resolved with is not used. Respects annotation-based size
-	 * constraints (e.g., @Size) when options are available.
+	 * wherever it sits, drawn from the given scope instead of the scope a container is resolved with. Respects
+	 * annotation-based size constraints (e.g., @Size) when options are available.
+	 *
+	 * @param options    the options the size constraints are read from, if any
+	 * @param fixedScope the scope every container size is drawn from
+	 * @return a resolver giving every container of a type the same size
 	 */
-	public ContainerSizeResolver createFixedContainerSizeResolver(@Nullable FixtureMonkeyOptions options) {
+	public ContainerSizeResolver createFixedContainerSizeResolver(
+		@Nullable FixtureMonkeyOptions options,
+		SeedScope fixedScope
+	) {
 		ContainerSizeResolver drawn = new SeededContainerSizeResolver(DEFAULT_BOUNDS, options);
-		SeedScope fixedScope = seedState.scopeAt(0);
 		return (containerType, scope) -> drawn.resolveContainerSize(containerType, fixedScope);
 	}
 
