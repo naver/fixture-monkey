@@ -108,6 +108,10 @@ public abstract class ArbitraryUtils {
 		};
 	}
 
+	// Do not use repeatChars(...) or injectDuplicates(...) in Fixture Monkey. A generator is cached per arbitrary and
+	// shared by every draw, node and thread, and the generators of these two keep the seeds drawn before in a jqwik
+	// store that only a jqwik try clears, which never ends while sampling here. What they draw then depends on what
+	// was drawn before, concurrent draws fail, and the stores pile up.
 	private static final class GeneratorCache {
 		private final Map<Arbitrary<?>, RandomGenerator<?>> plainGenerators = newLruMap();
 		private final Map<Arbitrary<?>, RandomGenerator<?>> edgeCaseGenerators = newLruMap();
