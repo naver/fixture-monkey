@@ -257,6 +257,21 @@ open class KotlinTypeDefaultArbitraryBuilder<T> internal constructor(val delegat
         consumer: Consumer<ArbitraryBuilder<T>>,
     ): KotlinTypeDefaultArbitraryBuilder<T> = this.apply { delegate.acceptIf(predicate, consumer) }
 
+    @JvmSynthetic
+    fun thenApply(
+        biConsumer: (T, KotlinTypeDefaultArbitraryBuilder<T>) -> Unit,
+    ): KotlinTypeDefaultArbitraryBuilder<T> = this.apply {
+        delegate.thenApply { obj, builder -> biConsumer(obj, InternalKotlinTypeDefaultArbitraryBuilder(builder)) }
+    }
+
+    @JvmSynthetic
+    fun acceptIf(
+        predicate: (T) -> Boolean,
+        consumer: (KotlinTypeDefaultArbitraryBuilder<T>) -> Unit,
+    ): KotlinTypeDefaultArbitraryBuilder<T> = this.apply {
+        delegate.acceptIf(predicate) { builder -> consumer(InternalKotlinTypeDefaultArbitraryBuilder(builder)) }
+    }
+
     override fun <U> map(mapper: Function<T, U>): KotlinTypeDefaultArbitraryBuilder<U> =
         InternalKotlinTypeDefaultArbitraryBuilder(delegate.map(mapper))
 
