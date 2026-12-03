@@ -329,7 +329,7 @@ public final class ValueProjectionAssembler {
 					&& state.scopes.isNotNullRequired(currentPath));
 
 				int outerLimit = winner.isScopeRoot() ? scopeDepth : scopeDepth - 1;
-				int priority = bestCandidate.precedence.priority();
+				int rank = bestCandidate.precedence.rank();
 				boolean keptAsIs = usedAsIs
 					|| (isCurrentTypeContainer
 					? !isDecomposedIntoChildren(setValue)
@@ -339,8 +339,8 @@ public final class ValueProjectionAssembler {
 					|| !keptAsIs
 					|| !usedAsIs
 					&& (state.scopes.hasOutrankingDirectiveBelow(chain, bestCandidate.precedence, scopeDepth)
-					|| state.scopes.hasDefinedScopeFilterBelow(chain, outerLimit, priority)
-					|| mayHaveHigherPriorityDefinedScopeBelow(node, priority, state)));
+					|| state.scopes.hasDefinedScopeFilterBelow(chain, outerLimit, rank)
+					|| mayHaveHigherRankDefinedScopeBelow(node, rank, state)));
 
 				if (!unusable && setValue != null && outrankedInside) {
 					state.candidates.replaceWithValueExpandedDuringAssembly(
@@ -1668,8 +1668,8 @@ public final class ValueProjectionAssembler {
 		}
 	}
 
-	private static boolean mayHaveHigherPriorityDefinedScopeBelow(JvmNode node, int priority, AssemblyState state) {
-		List<ScopeSelector> scopes = state.scopes.higherPriorityDefinedScopesDeclaringInside(priority);
+	private static boolean mayHaveHigherRankDefinedScopeBelow(JvmNode node, int rank, AssemblyState state) {
+		List<ScopeSelector> scopes = state.scopes.higherRankDefinedScopesDeclaringInside(rank);
 		if (scopes.isEmpty() || state.assemblyTree.childrenOf(node).isEmpty()) {
 			return false;
 		}

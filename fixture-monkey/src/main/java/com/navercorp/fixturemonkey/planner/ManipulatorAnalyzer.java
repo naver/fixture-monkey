@@ -49,6 +49,7 @@ import com.navercorp.fixturemonkey.customizer.LazyDirective;
 import com.navercorp.fixturemonkey.customizer.NullityDirective;
 import com.navercorp.fixturemonkey.customizer.PathDirective;
 import com.navercorp.fixturemonkey.customizer.Scope;
+import com.navercorp.fixturemonkey.customizer.ScopeSet;
 import com.navercorp.fixturemonkey.customizer.SetDirective;
 import com.navercorp.fixturemonkey.customizer.SizeDirective;
 import com.navercorp.fixturemonkey.customizer.Values;
@@ -107,7 +108,7 @@ public final class ManipulatorAnalyzer {
 		InlinedValueResolver inlinedValueResolver,
 		SeedScope sampleScope
 	) {
-		AnalyzedScope declared = new AnalyzedScope(rootScope);
+		AnalyzedScope declared = new AnalyzedScope(rootScope, ScopeSet.ROOT_RANK);
 		PlanningValueStore values = new PlanningValueStore(nameResolver, inlinedValueResolver, sampleScope);
 		boolean strictMode = false;
 		for (PathDirective directive : rootScope.getDirectives()) {
@@ -120,15 +121,16 @@ public final class ManipulatorAnalyzer {
 	}
 
 	/**
-	 * Analyzes each defined scope, keeping their order.
+	 * Analyzes each defined scope of {@code scopeSet}, keeping their order.
 	 *
-	 * @param definedScopes the defined scopes, the one with the lowest precedence first
-	 * @return the analyzed scopes, in the same order
+	 * @param scopeSet the scopes of a sample
+	 * @return the analyzed defined scopes, the one with the lowest precedence first
 	 */
-	public static List<AnalyzedScope> analyze(List<Scope> definedScopes) {
+	public static List<AnalyzedScope> analyzeDefinedScopes(ScopeSet scopeSet) {
+		List<Scope> definedScopes = scopeSet.getDefinedScopes();
 		List<AnalyzedScope> analyzed = new ArrayList<>(definedScopes.size());
 		for (Scope scope : definedScopes) {
-			analyzed.add(analyze(scope));
+			analyzed.add(analyze(scope, scopeSet.rankOf(scope)));
 		}
 		return analyzed;
 	}
@@ -139,10 +141,11 @@ public final class ManipulatorAnalyzer {
 	 * selects become known.
 	 *
 	 * @param scope the scope, with the directives declared for it in order
+	 * @param rank  the rank of the scope in its sample
 	 * @return the scope's directives by relative path
 	 */
-	public static AnalyzedScope analyze(Scope scope) {
-		AnalyzedScope declared = new AnalyzedScope(scope);
+	public static AnalyzedScope analyze(Scope scope, int rank) {
+		AnalyzedScope declared = new AnalyzedScope(scope, rank);
 		AssemblyValueStore values = new AssemblyValueStore(declared);
 		for (PathDirective directive : scope.getDirectives()) {
 			interpret(directive, declared, values);
@@ -207,7 +210,7 @@ public final class ManipulatorAnalyzer {
 		Collections.emptyList(),
 		Collections.emptyMap(),
 		Collections.emptyMap(),
-		new AnalyzedScope(Scope.root(Collections.emptyList(), Collections.emptyMap())),
+		new AnalyzedScope(Scope.root(Collections.emptyList(), Collections.emptyMap()), ScopeSet.ROOT_RANK),
 		Collections.emptyList(),
 		false
 	);

@@ -23,54 +23,54 @@ import org.apiguardian.api.API.Status;
 
 /**
  * The precedence of a directive among the directives that reach the same node, the one rule every directive is
- * decided by: the one whose scope has the lower priority number wins, then the one whose scope node sits outer, then
- * the one declared later. A container size is the exception: among sizes of the same priority, the one whose scope
- * node sits inner wins. Of the scopes of the same priority selecting the same node only the one that wins the tie
+ * decided by: the one whose scope ranks higher wins (see {@link ScopeSet#rankOf}), then the one whose scope node sits
+ * outer, then the one declared later. A container size is the exception: among sizes of the same rank, the one whose
+ * scope node sits inner wins. Of the scopes of the same rank selecting the same node only the one that wins the tie
  * applies there, so the declaration order decides only between directives of the same scope.
  * <p>
- * The root scope's priority is {@link Scope#ROOT_PRIORITY}, so it wins over every defined scope by the same rule. Where
+ * The root scope's rank is {@link ScopeSet#ROOT_RANK}, so it wins over every defined scope by the same rule. Where
  * a scope node sits differs from node to node, so its depth is given with each comparison.
  */
 @API(since = "1.2.4", status = Status.INTERNAL)
 public final class DirectivePrecedence implements Comparable<DirectivePrecedence> {
-	private final int priority;
+	private final int rank;
 	private final int sequence;
 
-	private DirectivePrecedence(int priority, int sequence) {
-		this.priority = priority;
+	private DirectivePrecedence(int rank, int sequence) {
+		this.rank = rank;
 		this.sequence = sequence;
 	}
 
 	/**
-	 * Returns the rank of a directive the root scope declared.
+	 * Returns the precedence of a directive the root scope declared.
 	 *
 	 * @param sequence the declaration order of the directive, a later one higher
-	 * @return the rank
+	 * @return the precedence
 	 */
 	public static DirectivePrecedence rootScope(int sequence) {
-		return new DirectivePrecedence(Scope.ROOT_PRIORITY, sequence);
+		return new DirectivePrecedence(ScopeSet.ROOT_RANK, sequence);
 	}
 
 	/**
-	 * Returns the rank of a directive a defined scope declared.
+	 * Returns the precedence of a directive a defined scope declared.
 	 *
-	 * @param priority the priority of the scope; a lower number takes precedence
+	 * @param rank     the rank of the scope; a lower rank takes precedence
 	 * @param sequence the declaration order of the directive among the directives of every scope, a later one higher
-	 * @return the rank
+	 * @return the precedence
 	 */
-	public static DirectivePrecedence definedScope(int priority, int sequence) {
-		return new DirectivePrecedence(priority, sequence);
+	public static DirectivePrecedence definedScope(int rank, int sequence) {
+		return new DirectivePrecedence(rank, sequence);
 	}
 
 	/**
 	 * Returns whether the directive was declared in the root scope.
 	 */
 	public boolean isRootScope() {
-		return priority == Scope.ROOT_PRIORITY;
+		return rank == ScopeSet.ROOT_RANK;
 	}
 
-	public int priority() {
-		return priority;
+	public int rank() {
+		return rank;
 	}
 
 	public int sequence() {
@@ -87,8 +87,8 @@ public final class DirectivePrecedence implements Comparable<DirectivePrecedence
 	 * @return true when this directive wins
 	 */
 	public boolean outranks(int scopeDepth, DirectivePrecedence other, int otherScopeDepth) {
-		if (priority != other.priority) {
-			return priority < other.priority;
+		if (rank != other.rank) {
+			return rank < other.rank;
 		}
 		if (scopeDepth != otherScopeDepth) {
 			return scopeDepth < otherScopeDepth;
@@ -99,7 +99,7 @@ public final class DirectivePrecedence implements Comparable<DirectivePrecedence
 	/**
 	 * Returns whether a container size of this precedence whose scope node sits {@code scopeDepth} deep wins over a
 	 * size of {@code other} whose scope node sits {@code otherScopeDepth} deep: like {@link #outranks}, except that the
-	 * inner scope node wins among the same priority.
+	 * inner scope node wins among the same rank.
 	 *
 	 * @param scopeDepth      how many segments lead to this size's scope node
 	 * @param other           the precedence of the other size
@@ -107,8 +107,8 @@ public final class DirectivePrecedence implements Comparable<DirectivePrecedence
 	 * @return true when this size wins
 	 */
 	public boolean outranksSize(int scopeDepth, DirectivePrecedence other, int otherScopeDepth) {
-		if (priority != other.priority) {
-			return priority < other.priority;
+		if (rank != other.rank) {
+			return rank < other.rank;
 		}
 		if (scopeDepth != otherScopeDepth) {
 			return scopeDepth > otherScopeDepth;
@@ -121,8 +121,8 @@ public final class DirectivePrecedence implements Comparable<DirectivePrecedence
 	 */
 	@Override
 	public int compareTo(DirectivePrecedence other) {
-		if (priority != other.priority) {
-			return priority < other.priority ? 1 : -1;
+		if (rank != other.rank) {
+			return rank < other.rank ? 1 : -1;
 		}
 		return Integer.compare(sequence, other.sequence);
 	}
