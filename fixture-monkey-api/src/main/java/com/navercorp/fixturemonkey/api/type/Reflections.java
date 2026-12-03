@@ -24,14 +24,13 @@ import static java.util.stream.Collectors.toList;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Function;
-import java.util.function.Predicate;
+import java.util.Map;
 
 import org.apiguardian.api.API;
 import org.apiguardian.api.API.Status;
@@ -153,15 +152,16 @@ public abstract class Reflections {
 	}
 
 	private static List<Field> toUniqueFieldNameList(List<Field> fields) {
-		return fields.stream()
-			.filter(distinctByKey(Field::getName))
-			.collect(toList());
-	}
-
-	@SuppressWarnings("argument")
-	private static <T> Predicate<T> distinctByKey(Function<? super T, ?> keyExtractor) {
-		Set<Object> seen = ConcurrentHashMap.newKeySet();
-		return t -> seen.add(keyExtractor.apply(t));
+		Map<String, Field> uniqueFields = new LinkedHashMap<>();
+		for (Field field : fields) {
+			// the most derived declaration wins, but a static field never hides an instance field
+			uniqueFields.merge(field.getName(), field, (existing, candidate) ->
+				Modifier.isStatic(candidate.getModifiers()) && !Modifier.isStatic(existing.getModifiers())
+					? existing
+					: candidate
+			);
+		}
+		return new ArrayList<>(uniqueFields.values());
 	}
 
 }
