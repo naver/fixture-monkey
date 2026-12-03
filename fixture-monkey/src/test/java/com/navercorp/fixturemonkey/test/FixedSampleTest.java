@@ -121,4 +121,30 @@ class FixedSampleTest {
 		then(obj1.getStrList()).hasSameSizeAs(obj2.getStrList());
 		then(obj1.getList()).hasSameSizeAs(obj2.getList());
 	}
+
+	@Test
+	void builderMappedFromFixedBuilderSamplesItsFixedValue() {
+		// given
+		ArbitraryBuilder<SimpleObject> fixedBuilder = SUT.giveMeBuilder(SimpleObject.class).fixed();
+
+		// when
+		SimpleObject mapped = fixedBuilder.map(it -> it).sample();
+
+		// then
+		then(mapped).isEqualTo(fixedBuilder.sample());
+	}
+
+	@Test
+	void builderZippedWithFixedBuilderSamplesItsFixedValue() {
+		// given
+		ArbitraryBuilder<SimpleObject> fixedBuilder = SUT.giveMeBuilder(SimpleObject.class).fixed();
+
+		// when
+		SimpleObject zipped = SUT.giveMeBuilder(SimpleObject.class)
+			.zipWith(fixedBuilder, (other, fixed) -> fixed)
+			.sample();
+
+		// then
+		then(zipped).isEqualTo(fixedBuilder.sample());
+	}
 }

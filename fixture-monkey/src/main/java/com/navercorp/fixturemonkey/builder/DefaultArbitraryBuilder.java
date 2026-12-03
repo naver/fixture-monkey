@@ -24,6 +24,7 @@ import static com.navercorp.fixturemonkey.Constants.MAX_MANIPULATION_COUNT;
 import static com.navercorp.fixturemonkey.customizer.Values.NOT_NULL;
 import static java.util.stream.Collectors.toList;
 
+import java.lang.annotation.Annotation;
 import java.lang.reflect.AnnotatedType;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
@@ -58,11 +59,11 @@ import com.navercorp.fixturemonkey.api.instantiator.Instantiator;
 import com.navercorp.fixturemonkey.api.instantiator.InstantiatorProcessResult;
 import com.navercorp.fixturemonkey.api.instantiator.InstantiatorProcessor;
 import com.navercorp.fixturemonkey.api.lazy.LazyArbitrary;
+import com.navercorp.fixturemonkey.api.property.Property;
 import com.navercorp.fixturemonkey.api.property.PropertyNameResolver;
 import com.navercorp.fixturemonkey.api.property.PropertySelector;
 import com.navercorp.fixturemonkey.api.property.RootProperty;
 import com.navercorp.fixturemonkey.api.property.TreeRootProperty;
-import com.navercorp.fixturemonkey.api.property.TypeParameterProperty;
 import com.navercorp.fixturemonkey.api.type.LazyAnnotatedType;
 import com.navercorp.fixturemonkey.api.type.TypeReference;
 import com.navercorp.fixturemonkey.api.type.Types;
@@ -73,6 +74,7 @@ import com.navercorp.fixturemonkey.customizer.SizeDirective;
 import com.navercorp.fixturemonkey.experimental.ExperimentalArbitraryBuilder;
 import com.navercorp.fixturemonkey.resolver.ArbitraryResolver;
 import com.navercorp.objectfarm.api.expression.PathExpression;
+import com.navercorp.objectfarm.api.type.JvmType;
 
 @SuppressFBWarnings("NM_SAME_SIMPLE_NAME_AS_SUPERCLASS")
 @API(since = "0.4.0", status = Status.MAINTAINED)
@@ -368,14 +370,15 @@ public final class DefaultArbitraryBuilder<T> implements ArbitraryBuilder<T>, Ex
 
 	@Override
 	public <U> ArbitraryBuilder<U> map(Function<T, U> mapper) {
-		LazyArbitrary<U> lazyArbitrary = LazyArbitrary.lazy(() -> mapper.apply(this.sample()));
-		return generateArbitraryBuilderLazily(lazyArbitrary);
+		ArbitraryBuilder<T> source = snapshotOf(this);
+		return deriveLazily(() -> mapper.apply(source.sample()));
 	}
 
 	@Override
 	public <U, R> ArbitraryBuilder<R> zipWith(ArbitraryBuilder<U> other, BiFunction<T, U, R> combinator) {
-		LazyArbitrary<R> lazyArbitrary = LazyArbitrary.lazy(() -> combinator.apply(this.sample(), other.sample()));
-		return generateArbitraryBuilderLazily(lazyArbitrary);
+		ArbitraryBuilder<T> source = snapshotOf(this);
+		ArbitraryBuilder<U> otherSource = snapshotOf(other);
+		return deriveLazily(() -> combinator.apply(source.sample(), otherSource.sample()));
 	}
 
 	@Override
@@ -384,10 +387,12 @@ public final class DefaultArbitraryBuilder<T> implements ArbitraryBuilder<T>, Ex
 		ArbitraryBuilder<V> another,
 		F3<T, U, V, R> combinator
 	) {
-		LazyArbitrary<R> lazyArbitrary = LazyArbitrary.lazy(
-			() -> combinator.apply(this.sample(), other.sample(), another.sample())
+		ArbitraryBuilder<T> source = snapshotOf(this);
+		ArbitraryBuilder<U> otherSource = snapshotOf(other);
+		ArbitraryBuilder<V> anotherSource = snapshotOf(another);
+		return deriveLazily(
+			() -> combinator.apply(source.sample(), otherSource.sample(), anotherSource.sample())
 		);
-		return generateArbitraryBuilderLazily(lazyArbitrary);
 	}
 
 	@Override
@@ -397,29 +402,39 @@ public final class DefaultArbitraryBuilder<T> implements ArbitraryBuilder<T>, Ex
 		ArbitraryBuilder<W> theOther,
 		F4<T, U, V, W, R> combinator
 	) {
-		LazyArbitrary<R> lazyArbitrary = LazyArbitrary.lazy(
-			() -> combinator.apply(this.sample(), other.sample(), another.sample(), theOther.sample())
+		ArbitraryBuilder<T> source = snapshotOf(this);
+		ArbitraryBuilder<U> otherSource = snapshotOf(other);
+		ArbitraryBuilder<V> anotherSource = snapshotOf(another);
+		ArbitraryBuilder<W> theOtherSource = snapshotOf(theOther);
+		return deriveLazily(
+			() -> combinator.apply(
+				source.sample(),
+				otherSource.sample(),
+				anotherSource.sample(),
+				theOtherSource.sample()
+			)
 		);
-		return generateArbitraryBuilderLazily(lazyArbitrary);
 	}
 
-	@SuppressWarnings({"rawtypes", "unchecked"})
 	@Override
 	public <R> ArbitraryBuilder<R> zipWith(
 		List<ArbitraryBuilder<?>> others,
 		Function<List<?>, R> combinator
 	) {
-		LazyArbitrary<R> lazyArbitrary = LazyArbitrary.lazy(
+		List<ArbitraryBuilder<?>> sources = new ArrayList<>();
+		sources.add(snapshotOf(this));
+		for (ArbitraryBuilder<?> other : others) {
+			sources.add(snapshotOf(other));
+		}
+		return deriveLazily(
 			() -> {
-				List combinedList = new ArrayList<>();
-				combinedList.add(this.sample());
-				for (ArbitraryBuilder<?> other : others) {
-					combinedList.add(other.sample());
+				List<@Nullable Object> combinedList = new ArrayList<>();
+				for (ArbitraryBuilder<?> source : sources) {
+					combinedList.add(source.sample());
 				}
 				return combinator.apply(combinedList);
 			}
 		);
-		return generateArbitraryBuilderLazily(lazyArbitrary);
 	}
 
 	@Override
@@ -534,9 +549,18 @@ public final class DefaultArbitraryBuilder<T> implements ArbitraryBuilder<T>, Ex
 		return resolver.resolve(rootProperty, activeContext);
 	}
 
-	private <R> DefaultArbitraryBuilder<R> generateArbitraryBuilderLazily(LazyArbitrary<R> lazyArbitrary) {
+	private static <S> ArbitraryBuilder<S> snapshotOf(ArbitraryBuilder<S> builder) {
+		if (builder instanceof ArbitraryBuilderContextProvider
+			&& ((ArbitraryBuilderContextProvider)builder).getActiveContext().isFixed()) {
+			builder.sample();
+		}
+		return builder.copy();
+	}
+
+	private <R> DefaultArbitraryBuilder<R> deriveLazily(Supplier<R> derivation) {
 		ArbitraryBuilderContext context =
 			ArbitraryBuilderContext.newBuilderContext(monkeyContext, activeContext.nextDerivedScope());
+		LazyArbitrary<R> lazyArbitrary = LazyArbitrary.lazy(derivation);
 
 		PathExpression rootPathExpression = PathExpression.root();
 		PathDirective directive =
@@ -544,8 +568,8 @@ public final class DefaultArbitraryBuilder<T> implements ArbitraryBuilder<T>, Ex
 		context.addDirective(directive);
 
 		return new DefaultArbitraryBuilder<>(
-			new RootProperty(new TypeParameterProperty(
-				Types.toJvmType(new LazyAnnotatedType<>(lazyArbitrary::getValue), Collections.emptyList())
+			new RootProperty(new LazyTypeProperty(
+				() -> Types.toJvmType(new LazyAnnotatedType<>(lazyArbitrary::getValue), Collections.emptyList())
 			)),
 			resolver,
 			directiveFactory,
@@ -573,5 +597,34 @@ public final class DefaultArbitraryBuilder<T> implements ArbitraryBuilder<T>, Ex
 		throw new UnsupportedOperationException(
 			"Given propertySelector is not supported. type of propertySelector: " + propertySelector.getClass()
 		);
+	}
+
+	private static final class LazyTypeProperty implements Property {
+		private final Supplier<JvmType> typeSupplier;
+		private @Nullable JvmType type;
+
+		private LazyTypeProperty(Supplier<JvmType> typeSupplier) {
+			this.typeSupplier = typeSupplier;
+		}
+
+		@Override
+		public JvmType getJvmType() {
+			JvmType resolved = type;
+			if (resolved == null) {
+				resolved = typeSupplier.get();
+				type = resolved;
+			}
+			return resolved;
+		}
+
+		@Override
+		public @Nullable String getName() {
+			return null;
+		}
+
+		@Override
+		public List<Annotation> getAnnotations() {
+			return getJvmType().getAnnotations();
+		}
 	}
 }
