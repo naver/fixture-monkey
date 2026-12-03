@@ -29,6 +29,7 @@ import com.navercorp.fixturemonkey.api.option.FixtureMonkeyOptions;
 import com.navercorp.fixturemonkey.api.option.FixtureMonkeyOptionsBuilder;
 import com.navercorp.fixturemonkey.api.plugin.InterfacePlugin;
 import com.navercorp.fixturemonkey.customizer.Scope;
+import com.navercorp.fixturemonkey.customizer.ScopeRankResolver;
 import com.navercorp.fixturemonkey.customizer.ScopeSet;
 import com.navercorp.objectfarm.api.node.JvmNode;
 import com.navercorp.objectfarm.api.tree.JvmNodeTree;
@@ -38,7 +39,8 @@ class AssemblyPlannerTest {
 
 	private static final ScopeSet EMPTY_SCOPE_SET = new ScopeSet(
 		Scope.root(Collections.emptyList(), Collections.emptyMap()),
-		Collections.emptyList()
+		Collections.emptyList(),
+		Collections.singletonList(ScopeRankResolver.PRIORITY)
 	);
 
 	@Test

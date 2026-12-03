@@ -34,11 +34,11 @@ import com.navercorp.fixturemonkey.seed.SeedPurpose;
 import com.navercorp.objectfarm.api.node.SeedScope;
 
 /**
- * Picks one of the defined scopes of the same priority that select the same node, so only the picked one applies
+ * Picks one of the defined scopes of the same rank that select the same node, so only the picked one applies
  * there. The pick is drawn from the seed scope of the node, so the same seed picks the same scope at the same node,
  * and nodes are picked for on their own.
  * <p>
- * The scopes of the same priority that select a node are tied there; the one picked <em>wins the tie</em>, and a
+ * The scopes of the same rank that select a node are tied there; the one picked <em>wins the tie</em>, and a
  * scope tied with no other always does. See {@link ScopeChain} for how this decides where a scope applies.
  */
 @API(since = "1.2.6", status = Status.EXPERIMENTAL)
@@ -63,25 +63,28 @@ public final class TiedScopeResolver {
 	}
 
 	/**
-	 * Returns the resolver of the ties among {@code definedScopes}: scopes of the same priority are tied wherever
-	 * they select the same node.
+	 * Returns the resolver of the ties among the defined scopes of {@code scopeSet}: scopes of the same rank are tied
+	 * wherever they select the same node, and the scopes of a tie are picked among by their tie key.
 	 *
-	 * @param definedScopes the defined scopes of a sample
-	 * @param sampleScope   the seed scope of the sample
+	 * @param scopeSet    the scopes of a sample
+	 * @param sampleScope the seed scope of the sample
 	 * @return the resolver
 	 */
-	public static TiedScopeResolver of(List<Scope> definedScopes, SeedScope sampleScope) {
-		Map<Integer, List<ScopeSelector>> selectorsByPriority = new LinkedHashMap<>();
-		for (Scope scope : definedScopes) {
-			selectorsByPriority.computeIfAbsent(scope.getPriority(), it -> new ArrayList<>()).add(scope.getSelector());
+	public static TiedScopeResolver of(ScopeSet scopeSet, SeedScope sampleScope) {
+		Map<Integer, List<Scope>> scopesByRank = new LinkedHashMap<>();
+		for (Scope scope : scopeSet.getDefinedScopes()) {
+			scopesByRank.computeIfAbsent(scopeSet.rankOf(scope), it -> new ArrayList<>()).add(scope);
 		}
 		Map<ScopeSelector, TiedGroup> groupBySelector = new IdentityHashMap<>();
-		for (Map.Entry<Integer, List<ScopeSelector>> samePriority : selectorsByPriority.entrySet()) {
-			List<ScopeSelector> selectors = samePriority.getValue();
-			if (selectors.size() < 2) {
+		for (List<Scope> sameRank : scopesByRank.values()) {
+			if (sameRank.size() < 2) {
 				continue;
 			}
-			TiedGroup group = new TiedGroup(samePriority.getKey(), selectors);
+			List<ScopeSelector> selectors = new ArrayList<>(sameRank.size());
+			for (Scope scope : sameRank) {
+				selectors.add(scope.getSelector());
+			}
+			TiedGroup group = new TiedGroup(scopeSet.tieKeyOf(sameRank.get(0)), selectors);
 			for (ScopeSelector selector : selectors) {
 				groupBySelector.put(selector, group);
 			}
@@ -93,7 +96,7 @@ public final class TiedScopeResolver {
 	}
 
 	/**
-	 * Returns whether {@code selector} wins the tie at the node at {@code depth}: true when no scope of its priority
+	 * Returns whether {@code selector} wins the tie at the node at {@code depth}: true when no scope of its rank
 	 * is tied with it, otherwise whether it is the one picked among the tied scopes that select the node. The pick
 	 * depends only on the node, so every scope of the tie gets the same answer without it being kept. Whether the
 	 * scope selects the node itself is not considered; {@link ScopeChain#selectsAndWinsTie(ScopeSelector, int)} asks
@@ -123,16 +126,16 @@ public final class TiedScopeResolver {
 			return selecting.isEmpty() ? null : selecting.get(0);
 		}
 		SeedScope tiedScope = SeedPurpose.TIED_SCOPE.scopeIn(chain.seedScopeAt(sampleScope, depth));
-		Random random = tiedScope.randomFor(group.priority);
+		Random random = tiedScope.randomFor(group.tieKey);
 		return selecting.get(random.nextInt(selecting.size()));
 	}
 
 	private static final class TiedGroup {
-		private final int priority;
+		private final int tieKey;
 		private final List<ScopeSelector> selectors;
 
-		private TiedGroup(int priority, List<ScopeSelector> selectors) {
-			this.priority = priority;
+		private TiedGroup(int tieKey, List<ScopeSelector> selectors) {
+			this.tieKey = tieKey;
 			this.selectors = selectors;
 		}
 	}

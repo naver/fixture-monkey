@@ -33,18 +33,20 @@ import com.navercorp.fixturemonkey.api.instantiator.InstantiatorProcessResult;
  * What the sampled builder itself declared is the root scope: it applies at the node a sample starts from and wins
  * over every other scope. Any other scope is a defined scope, whose nodes the user defines: {@code register(...)}
  * declares one, the matcher it is registered with becomes the selector, and what its builder declared becomes the
- * directives and instantiators of the scope. Where defined scopes conflict, a scope with a lower priority number
+ * directives and instantiators of the scope. Where defined scopes conflict, a scope that ranks higher in the sample
  * takes precedence wherever its node sits, then the one with the outer node (the inner node for a container size).
- * Of the scopes of the same priority selecting the same node, one is picked for that node from the sample's seed,
- * and only the picked one applies there.
+ * Of the scopes of the same rank selecting the same node, one is picked for that node from the sample's seed, and
+ * only the picked one applies there. How scopes rank is up to the {@link ScopeRankResolver}s of the sample's
+ * {@link ScopeSet}, such as {@link ScopeRankResolver#PRIORITY}.
  *
+ * @see ScopeSet#rankOf(Scope)
  * @see TiedScopeResolver
  */
 @API(since = "1.2.4", status = Status.EXPERIMENTAL)
 public final class Scope {
 	/**
-	 * The priority of the root scope, lower than any {@code register(...)} priority can be, so it wins over every
-	 * defined scope.
+	 * The priority of the root scope, lower than any {@code register(...)} priority can be. The root scope is not
+	 * ranked among the defined scopes: it ranks {@link ScopeSet#ROOT_RANK}, so it wins over every one of them.
 	 */
 	public static final int ROOT_PRIORITY = Integer.MIN_VALUE;
 
