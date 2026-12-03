@@ -182,6 +182,8 @@ public final class MonkeyStringArbitrary implements StringArbitrary {
 		return this;
 	}
 
+	// Do not use in Fixture Monkey: a positive probability samples the characters through injectDuplicates, whose
+	// state leaks across draws and threads (see ArbitraryUtils.GeneratorCache).
 	@Override
 	public StringArbitrary repeatChars(double repeatProbability) {
 		if (repeatProbability < 0 || repeatProbability >= 1) {
