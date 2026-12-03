@@ -241,10 +241,10 @@ public final class AssemblyPlanner implements LeafTypeRegistry {
 		ContainerValuePruner.pruneChildrenOfJustPaths(prunedValuesByPath, analysisResult.getJustPaths());
 
 		List<AnalyzedScope> analyzedDefinedScopes =
-			ManipulatorAnalyzer.analyze(scopeSet.getDefinedScopes());
+			ManipulatorAnalyzer.analyzeDefinedScopes(scopeSet);
 		List<Map.Entry<AnalyzedScope, Map<PathExpression, ArbitraryContainerInfo>>> definedScopeContainerSizes =
 			pathResolverContextFactory.resolveContainerSizes(analyzedDefinedScopes);
-		TiedScopeResolver tiedScopeResolver = TiedScopeResolver.of(scopeSet.getDefinedScopes(), sampleScope);
+		TiedScopeResolver tiedScopeResolver = TiedScopeResolver.of(scopeSet, sampleScope);
 
 		Map<Class<?>, InstantiatorProcessResult> instantiators = scopeSet.getGlobalInstantiators();
 

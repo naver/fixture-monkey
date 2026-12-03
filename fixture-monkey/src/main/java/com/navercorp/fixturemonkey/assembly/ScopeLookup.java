@@ -64,7 +64,7 @@ final class ScopeLookup {
 	private final boolean hasFilters;
 	private final boolean hasCustomizers;
 	private final Set<PathExpression> notNullRequiredPaths = new HashSet<>();
-	private final Map<Integer, List<ScopeSelector>> higherPriorityDefinedScopesDeclaringInsideByPriority =
+	private final Map<Integer, List<ScopeSelector>> higherRankDefinedScopesDeclaringInsideByRank =
 		new HashMap<>();
 
 	private ScopeLookup(RootEntry root, List<DefinedScopeEntry> definedScopes) {
@@ -371,19 +371,18 @@ final class ScopeLookup {
 	}
 
 	/**
-	 * Returns the selectors of the defined scopes of a lower priority number than {@code priority} that declared a
-	 * value, a not-null path, a filter, a customizer or a container size. Such a scope may select a node below a node
-	 * whose value comes from a scope of {@code priority}, so such a value is taken apart for what the scope declared
-	 * inside it to win.
+	 * Returns the selectors of the defined scopes of a lower rank than {@code rank} that declared a value, a not-null
+	 * path, a filter, a customizer or a container size. Such a scope may select a node below a node whose value comes
+	 * from a scope of {@code rank}, so such a value is taken apart for what the scope declared inside it to win.
 	 */
-	List<ScopeSelector> higherPriorityDefinedScopesDeclaringInside(int priority) {
-		return higherPriorityDefinedScopesDeclaringInsideByPriority.computeIfAbsent(priority, valuePriority -> {
+	List<ScopeSelector> higherRankDefinedScopesDeclaringInside(int rank) {
+		return higherRankDefinedScopesDeclaringInsideByRank.computeIfAbsent(rank, valueRank -> {
 			List<ScopeSelector> scopes = new ArrayList<>();
 			for (DefinedScopeEntry entry : definedScopes) {
 				AnalyzedScope analyzed = entry.analyzed;
 				boolean declaresInside =
 					declaresValueDirectives(analyzed) || !analyzed.getContainerSizesByPath().isEmpty();
-				if (analyzed.getPriority() < valuePriority && declaresInside) {
+				if (analyzed.getRank() < valueRank && declaresInside) {
 					scopes.add(entry.selector());
 				}
 			}
@@ -505,16 +504,16 @@ final class ScopeLookup {
 
 	/**
 	 * Returns whether a defined scope's filter reaches below the node at the end of {@code chain} from a scope node
-	 * at most {@code scopeDepthLimit} deep, or from any scope node for a scope of a lower priority number than
-	 * {@code priority}. A filter checks every value it reaches, wherever it was declared; the root scope's filters are
+	 * at most {@code scopeDepthLimit} deep, or from any scope node for a scope of a lower rank than {@code rank}. A
+	 * filter checks every value it reaches, wherever it was declared; the root scope's filters are
 	 * found through {@link #getRootCustomizerFilterNotNullPaths()}.
 	 */
-	boolean hasDefinedScopeFilterBelow(ScopeChain chain, int scopeDepthLimit, int priority) {
+	boolean hasDefinedScopeFilterBelow(ScopeChain chain, int scopeDepthLimit, int rank) {
 		if (!hasFilters) {
 			return false;
 		}
 		for (DefinedScopeEntry entry : definedScopes) {
-			int limit = entry.analyzed.getPriority() < priority ? ANY_SCOPE_DEPTH : scopeDepthLimit;
+			int limit = entry.analyzed.getRank() < rank ? ANY_SCOPE_DEPTH : scopeDepthLimit;
 			for (PathExpression filterPath : entry.analyzed.getFiltersByPath().keySet()) {
 				if (chain.scopeDepthBelow(entry.selector(), filterPath, limit) >= 0) {
 					return true;
@@ -608,7 +607,7 @@ final class ScopeLookup {
 		}
 
 		private DirectivePrecedence precedence(int sequence) {
-			return DirectivePrecedence.definedScope(analyzed.getPriority(), sequence);
+			return DirectivePrecedence.definedScope(analyzed.getRank(), sequence);
 		}
 
 		/**

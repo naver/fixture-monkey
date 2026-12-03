@@ -39,7 +39,7 @@ import com.navercorp.objectfarm.api.node.SeedScope;
  * matches the path from the scope node down to the node.
  * <p>
  * A scope <em>selects</em> a node when its selector matches the node ({@link #selects(ScopeSelector, int)}). Scopes
- * of the same priority that select the same node are tied there, and the {@link TiedScopeResolver} picks one of them
+ * of the same rank that select the same node are tied there, and the {@link TiedScopeResolver} picks one of them
  * for that node; the picked one <em>wins the tie</em>, and a scope tied with no other always does. A node a scope
  * selects and wins the tie at is a <em>scope node</em> of the scope
  * ({@link #selectsAndWinsTie(ScopeSelector, int)}), and only there does the scope apply.
@@ -127,7 +127,7 @@ public abstract class ScopeChain {
 
 	/**
 	 * Returns whether {@code scope} selects the node at {@code depth}: whether its selector matches the node there.
-	 * Ties are not considered, so scopes of the same priority may all select the same node; whether the scope
+	 * Ties are not considered, so scopes of the same rank may all select the same node; whether the scope
 	 * applies there is {@link #selectsAndWinsTie(ScopeSelector, int)}.
 	 *
 	 * @param scope the scope
@@ -141,7 +141,7 @@ public abstract class ScopeChain {
 
 	/**
 	 * Returns whether {@code scope} selects the node at {@code depth} and wins the tie there, so the node is a scope
-	 * node of the scope and the scope applies there. Where scopes of the same priority select the node, only the one
+	 * node of the scope and the scope applies there. Where scopes of the same rank select the node, only the one
 	 * the {@link TiedScopeResolver} picks wins the tie; a scope tied with no other wins wherever it selects.
 	 *
 	 * @param scope the scope

@@ -52,6 +52,7 @@ import com.navercorp.objectfarm.api.expression.PathExpression;
 @API(since = "1.2.4", status = Status.EXPERIMENTAL)
 public final class AnalyzedScope {
 	private final Scope scope;
+	private final int rank;
 	private final Map<PathExpression, @Nullable Object> values = new LinkedHashMap<>();
 	private final Set<PathExpression> notNullPaths = new LinkedHashSet<>();
 	private final Map<PathExpression, List<PostConditionFilter>> filters = new LinkedHashMap<>();
@@ -65,8 +66,9 @@ public final class AnalyzedScope {
 	private final Set<PathExpression> justPaths = new HashSet<>();
 	private int latestSequence = -1;
 
-	AnalyzedScope(Scope scope) {
+	AnalyzedScope(Scope scope, int rank) {
 		this.scope = scope;
+		this.rank = rank;
 	}
 
 	public Scope getScope() {
@@ -78,10 +80,12 @@ public final class AnalyzedScope {
 	}
 
 	/**
-	 * The priority of the scope; a lower number takes precedence.
+	 * The rank of the scope in its sample; a lower rank takes precedence.
+	 *
+	 * @see com.navercorp.fixturemonkey.customizer.ScopeSet#rankOf(Scope)
 	 */
-	public int getPriority() {
-		return scope.getPriority();
+	public int getRank() {
+		return rank;
 	}
 
 	void putValue(PathExpression path, int sequence, @Nullable Object value) {
