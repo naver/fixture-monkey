@@ -53,7 +53,6 @@ class JvmNodeTreeTransformerTest {
 	);
 
 	private static final JavaNodeContext CONTEXT = JavaNodeContext.builder()
-		.seed(-1L)
 		.nodePromoters(PROMOTERS)
 		.containerSizeResolver(FIXED_SIZE_RESOLVER)
 		.build();
@@ -172,7 +171,6 @@ class JvmNodeTreeTransformerTest {
 			return Arrays.asList(node, node);
 		};
 		JavaNodeContext twoNodeContext = JavaNodeContext.builder()
-			.seed(-1L)
 			.nodePromoters(Collections.singletonList(twoNodePromoter))
 			.containerSizeResolver(FIXED_SIZE_RESOLVER)
 			.build();

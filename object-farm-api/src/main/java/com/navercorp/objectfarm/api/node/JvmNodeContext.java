@@ -32,7 +32,7 @@ import com.navercorp.objectfarm.api.type.Types;
 /**
  * A context interface that provides necessary objects for consistent JVM node creation.
  * <p>
- * This interface bundles required components (seed values, node promoters, candidate node generators,
+ * This interface bundles required components (node promoters, candidate node generators,
  * container node generators, and resolvers) so that nodes within the same node tree can share
  * identical configurations and creation policies.
  * </p>
@@ -49,8 +49,6 @@ import com.navercorp.objectfarm.api.type.Types;
  * </ul>
  */
 public interface JvmNodeContext {
-	SeedState getSeedState();
-
 	List<JvmNodePromoter> getNodePromoters();
 
 	/**

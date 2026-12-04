@@ -50,7 +50,6 @@ class ScopeChainTest {
 	);
 
 	private static final JavaNodeContext CONTEXT = JavaNodeContext.builder()
-		.seed(-1L)
 		.nodePromoters(Collections.singletonList(new JavaDefaultNodePromoter(PROMOTERS)))
 		.containerSizeResolver(new FixedContainerSizeResolver(2))
 		.build();
