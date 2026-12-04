@@ -124,6 +124,10 @@ For example, the value of options[0] in MyClass will not be "blue", but will rem
 The `size()` method is used to specify the size of collections like lists or arrays.
 You can set exact sizes or specify minimum/maximum sizes.
 
+It also sets the length of a `String`, such as `size("name", 5)` or `size("names[*]", 3, 5)`.
+The declared length takes precedence over a length from `@Size` or a plugin option, while other constraints such as `@NotBlank` still apply.
+Between `set()` and `size()` on the same `String`, the one declared later wins.
+
 ##### Basic Usage
 
 

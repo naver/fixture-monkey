@@ -143,6 +143,10 @@ Product product = fixture.giveMeBuilder(MyClass.class)
 `size()` 메서드는 리스트나 배열같은 컬렉션의 크기를 지정할 때 사용합니다.
 정확한 크기를 설정하거나, 최소/최대 크기를 지정할 수 있습니다.
 
+`size("name", 5)`, `size("names[*]", 3, 5)`처럼 `String`의 길이도 지정할 수 있습니다.
+지정한 길이는 `@Size`나 플러그인 옵션의 길이보다 우선하고, `@NotBlank` 같은 다른 제약 조건은 그대로 적용됩니다.
+같은 `String`에 `set()`과 `size()`를 모두 사용하면 나중에 선언한 것이 적용됩니다.
+
 ##### 기본 사용법
 
 
