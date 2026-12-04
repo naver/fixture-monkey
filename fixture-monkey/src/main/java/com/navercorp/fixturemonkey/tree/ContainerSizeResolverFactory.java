@@ -32,11 +32,11 @@ import com.navercorp.fixturemonkey.api.generator.ArbitraryContainerInfoGenerator
 import com.navercorp.fixturemonkey.api.generator.ContainerPropertyGeneratorContext;
 import com.navercorp.fixturemonkey.api.option.FixtureMonkeyOptions;
 import com.navercorp.fixturemonkey.api.property.Property;
+import com.navercorp.fixturemonkey.api.random.SeedClaim;
 import com.navercorp.fixturemonkey.property.JvmNodePropertyFactory;
 import com.navercorp.fixturemonkey.seed.SeedPurpose;
 import com.navercorp.objectfarm.api.node.ContainerSizeResolver;
 import com.navercorp.objectfarm.api.node.SeedScope;
-import com.navercorp.objectfarm.api.node.SeedState;
 import com.navercorp.objectfarm.api.type.JvmType;
 
 /**
@@ -47,12 +47,6 @@ import com.navercorp.objectfarm.api.type.JvmType;
 @API(since = "1.2.4", status = Status.EXPERIMENTAL)
 public final class ContainerSizeResolverFactory {
 	private static final ArbitraryContainerInfo DEFAULT_BOUNDS = new ArbitraryContainerInfo(0, 3);
-
-	private final SeedState seedState;
-
-	public ContainerSizeResolverFactory(SeedState seedState) {
-		this.seedState = seedState;
-	}
 
 	/**
 	 * Creates a ContainerSizeResolver that sizes containers within the bounds of a declared size.
@@ -81,7 +75,7 @@ public final class ContainerSizeResolverFactory {
 	 */
 	public ContainerSizeResolver createFixedContainerSizeResolver(@Nullable FixtureMonkeyOptions options) {
 		ContainerSizeResolver drawn = new SeededContainerSizeResolver(DEFAULT_BOUNDS, options);
-		SeedScope fixedScope = seedState.scopeAt(0);
+		SeedScope fixedScope = SeedClaim.current().scopeAt(0);
 		return (containerType, scope) -> drawn.resolveContainerSize(containerType, fixedScope);
 	}
 
