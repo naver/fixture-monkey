@@ -169,8 +169,9 @@ public final class ArbitraryBuilderContext {
 			PathDirective directive = directives.get(i);
 			if (directive instanceof SizeDirective) {
 				SizeDirective sizeDirective = (SizeDirective)directive;
-				SeedScope pathScope = fixScope.at(sizeDirective.path());
-				directives.set(i, SeedScope.runIn(pathScope, sizeDirective::fix));
+				try (SeedScope.Activation ignored = fixScope.at(sizeDirective.path()).activate()) {
+					directives.set(i, sizeDirective.fix());
+				}
 			}
 		}
 	}
