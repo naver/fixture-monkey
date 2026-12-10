@@ -18,7 +18,6 @@
 
 package com.navercorp.fixturemonkey.jackson.introspector;
 
-import java.lang.reflect.Type;
 import java.util.ArrayList;
 
 import org.apiguardian.api.API;
@@ -26,7 +25,6 @@ import org.apiguardian.api.API.Status;
 
 import com.fasterxml.jackson.databind.JavaType;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.type.ArrayType;
 import com.fasterxml.jackson.databind.type.TypeFactory;
 
 import com.navercorp.fixturemonkey.api.arbitrary.CombinableArbitrary;
@@ -35,8 +33,8 @@ import com.navercorp.fixturemonkey.api.introspector.ArbitraryIntrospector;
 import com.navercorp.fixturemonkey.api.introspector.ArbitraryIntrospectorResult;
 import com.navercorp.fixturemonkey.api.matcher.Matcher;
 import com.navercorp.fixturemonkey.api.property.Property;
+import com.navercorp.fixturemonkey.api.type.Types;
 import com.navercorp.fixturemonkey.jackson.FixtureMonkeyJackson;
-import com.navercorp.fixturemonkey.jackson.type.JacksonTypeReference;
 
 @API(since = "0.5.5", status = Status.MAINTAINED)
 public final class JacksonArrayArbitraryIntrospector implements ArbitraryIntrospector, Matcher {
@@ -59,20 +57,10 @@ public final class JacksonArrayArbitraryIntrospector implements ArbitraryIntrosp
 	public ArbitraryIntrospectorResult introspect(ArbitraryGeneratorContext context) {
 		Property property = context.getResolvedProperty();
 		TypeFactory typeFactory = TypeFactory.defaultInstance();
-		Class<?> componentClass = property.getJvmType().getRawType().getComponentType();
-		if (componentClass == null) {
+		if (!property.getJvmType().getRawType().isArray()) {
 			throw new IllegalStateException("expected array type but got: " + property.getJvmType().getRawType());
 		}
-		Type elementRawType = componentClass;
-		JavaType elementType = typeFactory.constructType(new JacksonTypeReference<Object>() {
-			@Override
-			public Type getType() {
-				return elementRawType;
-			}
-		});
-
-		ArrayType arrayType = TypeFactory.defaultInstance()
-			.constructArrayType(elementType);
+		JavaType arrayType = typeFactory.constructType(Types.toAnnotatedType(property.getJvmType()).getType());
 
 		CombinableArbitrary<?> listCombinableArbitrary = CombinableArbitrary.containerBuilder()
 			.elements(context.getElementCombinableArbitraryList())
