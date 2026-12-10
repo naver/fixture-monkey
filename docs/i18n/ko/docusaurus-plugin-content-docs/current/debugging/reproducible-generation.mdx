@@ -44,6 +44,7 @@ seed를 고정하면 동일한 빌더가 실행마다 동일한 값을 생성하
 - **한 속성을 커스터마이징해도 다른 속성은 바뀌지 않습니다.** `set("count", 7)`이나 `size("items", 2)`를 추가하면 그 속성만 바뀌고, 다른 필드, 컨테이너 크기, 선택된 구현체는 그대로입니다.
 - **샘플을 만드는 중에 생성한 빌더는 그 샘플 안에 머뭅니다.** `setLazy`나 `thenApply` 안에서 만든 빌더는 그 샘플 안에 중첩된 scope를 받으므로 뒤따르는 값에 영향을 주지 않습니다.
 - **빌더의 n번째 `sample()`은 실행마다 같은 값을 줍니다.** 연속한 샘플끼리는 여전히 서로 다릅니다.
+- **`FixtureMonkey`는 자기 seed를 따릅니다.** 어느 스레드에서 쓰든 build할 때 받은 seed로 생성하고, 다른 `FixtureMonkey`를 build해도(seed가 다르거나 없어도) 생성하는 값이 바뀌지 않습니다.
 - **Kotlin도 같습니다.** `KotestPlugin`이 생성하는 Kotest `Arb`의 값이나 `setArb`로 넘긴 `Arb`의 값도 노드의 scope에서 뽑힙니다.
 
 <Tabs groupId="language">
@@ -109,5 +110,5 @@ void reproducibleTest() {
 ```
 
 :::info
-**v1.2.0**부터 활성화된 `@Seed`가 `FixtureMonkeyBuilder#seed(long)`보다 우선합니다. `@Seed`(또는 `FixtureMonkeySeedExtension`)가 활성인 동안에는 빌더 자체의 seed가 무시됩니다. seed는 테스트 범위로 스코프되고 이후 해제됩니다. 테스트나 다른 extension이 예외를 던져도 해제되므로 이후 테스트로 누수되지 않습니다.
+**v1.2.0**부터 활성화된 `@Seed`가 `FixtureMonkeyBuilder#seed(long)`보다 우선합니다. `@Seed`(또는 `FixtureMonkeySeedExtension`)가 활성인 동안에는 그 seed로 값을 뽑습니다. **v1.2.6**부터는 빌더 자체의 seed를 그 안에 섞으므로, seed가 다른 `FixtureMonkey`끼리는 같은 `@Seed` 아래에서도 다른 값을 생성합니다. seed는 테스트 범위로 스코프되고 이후 해제됩니다. 테스트나 다른 extension이 예외를 던져도 해제되므로 이후 테스트로 누수되지 않습니다.
 :::

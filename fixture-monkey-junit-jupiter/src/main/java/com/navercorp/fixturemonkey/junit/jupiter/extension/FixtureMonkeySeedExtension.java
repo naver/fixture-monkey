@@ -28,7 +28,6 @@ import org.junit.jupiter.api.extension.ExtensionContext.Store.CloseableResource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.navercorp.fixturemonkey.api.random.Randoms;
 import com.navercorp.fixturemonkey.api.random.SeedClaim;
 import com.navercorp.fixturemonkey.junit.jupiter.annotation.Seed;
 
@@ -92,7 +91,7 @@ public final class FixtureMonkeySeedExtension implements BeforeTestExecutionCall
 			"Test Method [{}#{}] failed with seed: {}",
 			testClass.getSimpleName(),
 			testMethod.getName(),
-			Randoms.currentSeed()
+			SeedClaim.current().seed()
 		);
 	}
 }

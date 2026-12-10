@@ -49,7 +49,7 @@ class AssemblyPlannerTest {
 			.interfaceImplements(Shape.class, Arrays.<Class<? extends Shape>>asList(Circle.class, Square.class))
 			.accept(optionsBuilder);
 		FixtureMonkeyOptions options = optionsBuilder.build();
-		AssemblyPlanner planner = new AssemblyPlanner(0L);
+		AssemblyPlanner planner = new AssemblyPlanner();
 
 		// when
 		JvmNodeTree rootTree = planner

@@ -53,7 +53,7 @@ import com.navercorp.fixturemonkey.api.option.FixtureMonkeyOptionsBuilder;
 import com.navercorp.fixturemonkey.api.plugin.Plugin;
 import com.navercorp.fixturemonkey.api.property.PropertyGenerator;
 import com.navercorp.fixturemonkey.api.property.PropertyNameResolver;
-import com.navercorp.fixturemonkey.api.random.Randoms;
+import com.navercorp.fixturemonkey.api.random.SeedClaim;
 import com.navercorp.fixturemonkey.api.type.Types;
 import com.navercorp.fixturemonkey.api.validator.ArbitraryValidator;
 import com.navercorp.fixturemonkey.buildergroup.ArbitraryBuilderCandidate;
@@ -65,6 +65,7 @@ import com.navercorp.fixturemonkey.plugin.JvmTypeSystem;
 import com.navercorp.fixturemonkey.plugin.JvmTypeSystemPlugin;
 import com.navercorp.fixturemonkey.resolver.ManipulatorOptimizer;
 import com.navercorp.fixturemonkey.resolver.NoneManipulatorOptimizer;
+import com.navercorp.fixturemonkey.seed.MonkeySeedScopeSource;
 import com.navercorp.fixturemonkey.seed.SeedFileLoader;
 import com.navercorp.fixturemonkey.tracing.AssemblyTracer;
 import com.navercorp.objectfarm.api.input.InlinedValueResolver;
@@ -85,7 +86,7 @@ public final class FixtureMonkeyBuilder {
 		registeredArbitraryBuildersWithPriority = new ArrayList<>();
 	private ManipulatorOptimizer manipulatorOptimizer = new NoneManipulatorOptimizer();
 	private boolean experimentalFileSeedEnabled = false;
-	private long seed = System.nanoTime();
+	private @Nullable Long seed = null;
 	private final List<JvmNodePromoter> jvmNodePromoters = new ArrayList<>();
 	private final List<LeafTypeResolver> leafTypeResolvers = new ArrayList<>();
 	private @Nullable UnaryOperator<JvmNodeCandidateGenerator> candidateGeneratorWrapper;
@@ -599,8 +600,7 @@ public final class FixtureMonkeyBuilder {
 
 		if (options.isFileSeedEnabled()) {
 			this.experimentalFileSeedEnabled = true;
-			Long fileSeed = new SeedFileLoader().loadSeedFromFile();
-			this.seed = fileSeed != null ? fileSeed : System.nanoTime();
+			this.seed = new SeedFileLoader().loadSeedFromFile();
 		}
 		return this;
 	}
@@ -608,8 +608,10 @@ public final class FixtureMonkeyBuilder {
 	/**
 	 * sets the seed for generating random numbers.
 	 * <p>
-	 * If you use the {@code fixture-monkey-junit-jupiter} module,
-	 * the seed value can be overridden by the {@code Seed} annotation.
+	 * The {@code FixtureMonkey} generates from this seed on whichever thread it is used, regardless of the other
+	 * {@code FixtureMonkey}s built.
+	 * If you use the {@code fixture-monkey-junit-jupiter} module, the seed of the {@code Seed} annotation takes
+	 * priority, and this seed is nested in it so that {@code FixtureMonkey}s given different seeds still differ.
 	 *
 	 * @param seed seed value for generating random numbers.
 	 * @return FixtureMonkeyBuilder
@@ -649,16 +651,17 @@ public final class FixtureMonkeyBuilder {
 			expressionStrictMode
 		);
 
-		Randoms.applyBuilderSeed(seed);
+		Long givenSeed = seed;
+		SeedClaim.applyBuilderSeed(givenSeed != null ? givenSeed : System.nanoTime());
 
 		AssemblyTracer resolvedTracer = this.tracer != null ? this.tracer : AssemblyTracer.noOp();
 
 		AssemblyPlanner resolvedPlanner = new AssemblyPlanner(
-			seed,
 			jvmNodePromoters,
 			leafTypeResolvers,
 			candidateGeneratorWrapper,
-			this.inlinedValueResolver != null ? this.inlinedValueResolver : InlinedValueResolver.noOp()
+			this.inlinedValueResolver != null ? this.inlinedValueResolver : InlinedValueResolver.noOp(),
+			givenSeed != null ? MonkeySeedScopeSource.of(givenSeed) : MonkeySeedScopeSource.ofThread()
 		);
 
 		return new FixtureMonkey(

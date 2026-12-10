@@ -25,18 +25,18 @@ import com.navercorp.fixturemonkey.seed.SeedScopeSequence.Label;
 import com.navercorp.objectfarm.api.node.SeedScope;
 
 /**
- * The seed scope of a builder, handing out the scopes nested in it one by one: of its samples, of the builders derived
- * from it and of fixing its container sizes. The n-th scope of each kind is always the same, so what draws from it
- * depends only on how many of the same kind came before it. Each kind nests under a label of a stable name, so
- * renaming a label does not change what is drawn.
+ * The source of the seed scopes nested in a builder's scope, handing them out one by one: of its samples, of the
+ * builders derived from it and of fixing its container sizes. The n-th scope of each kind is always the same, so what
+ * draws from it depends only on how many of the same kind came before it. Each kind nests under a label of a stable
+ * name, so renaming a label does not change what is drawn.
  */
 @API(since = "1.2.6", status = Status.INTERNAL)
-public final class BuilderSeedScope {
+public final class BuilderSeedScopeSource {
 	private final SeedScopeSequence samples;
 	private final SeedScopeSequence derivedBuilders;
 	private final SeedScopeSequence fixes;
 
-	public BuilderSeedScope(SeedScope builderScope) {
+	public BuilderSeedScopeSource(SeedScope builderScope) {
 		this.samples = new SeedScopeSequence(builderScope, Label.SAMPLE);
 		this.derivedBuilders = new SeedScopeSequence(builderScope, Label.DERIVED);
 		this.fixes = new SeedScopeSequence(builderScope, Label.FIX);

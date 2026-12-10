@@ -39,7 +39,7 @@ import com.navercorp.fixturemonkey.customizer.PathDirective;
 import com.navercorp.fixturemonkey.customizer.Scope;
 import com.navercorp.fixturemonkey.customizer.ScopeSelector;
 import com.navercorp.fixturemonkey.customizer.SizeDirective;
-import com.navercorp.fixturemonkey.seed.BuilderSeedScope;
+import com.navercorp.fixturemonkey.seed.BuilderSeedScopeSource;
 import com.navercorp.objectfarm.api.node.SeedScope;
 
 /**
@@ -56,7 +56,7 @@ public final class ArbitraryBuilderContext {
 	private final List<PathDirective> directives;
 	private final Map<Class<?>, InstantiatorProcessResult> instantiatorsByType;
 	private final MonkeyContext monkeyContext;
-	private final BuilderSeedScope builderSeedScope;
+	private final BuilderSeedScopeSource builderSeedScopeSource;
 
 	private @Nullable Boolean optionValidOnly;
 
@@ -78,7 +78,7 @@ public final class ArbitraryBuilderContext {
 		this.fixedState = fixedState;
 		this.fixedCombinableArbitrary = fixedCombinableArbitrary;
 		this.monkeyContext = monkeyContext;
-		this.builderSeedScope = new BuilderSeedScope(builderScope);
+		this.builderSeedScopeSource = new BuilderSeedScopeSource(builderScope);
 	}
 
 	/**
@@ -120,7 +120,7 @@ public final class ArbitraryBuilderContext {
 	 * @return the next sample's seed scope
 	 */
 	public SeedScope nextSampleScope() {
-		return builderSeedScope.nextSample();
+		return builderSeedScopeSource.nextSample();
 	}
 
 	/**
@@ -130,7 +130,7 @@ public final class ArbitraryBuilderContext {
 	 * @return the derived builder's seed scope
 	 */
 	public SeedScope nextDerivedScope() {
-		return builderSeedScope.nextDerived();
+		return builderSeedScopeSource.nextDerived();
 	}
 
 	public void addDirective(PathDirective directive) {
@@ -164,7 +164,7 @@ public final class ArbitraryBuilderContext {
 	 * {@code ArbitraryBuilder.fixed()} so subsequent samples produce deterministic container sizes.
 	 */
 	public void fixContainerSizes() {
-		SeedScope fixScope = builderSeedScope.nextFix();
+		SeedScope fixScope = builderSeedScopeSource.nextFix();
 		for (int i = 0; i < directives.size(); i++) {
 			PathDirective directive = directives.get(i);
 			if (directive instanceof SizeDirective) {

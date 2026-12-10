@@ -5,7 +5,7 @@ import static org.assertj.core.api.BDDAssertions.then;
 import org.junit.jupiter.api.Test;
 
 import com.navercorp.fixturemonkey.FixtureMonkey;
-import com.navercorp.fixturemonkey.api.random.Randoms;
+import com.navercorp.fixturemonkey.api.random.SeedClaim;
 
 class SeedInitializationTest {
 
@@ -18,7 +18,7 @@ class SeedInitializationTest {
 		FixtureMonkey.builder().useExperimental(options -> options.fileSeed()).build();
 
 		// then
-		then(Randoms.currentSeed()).isEqualTo(fileSeed);
+		then(SeedClaim.current().seed()).isEqualTo(fileSeed);
 	}
 
 	@Test
@@ -30,7 +30,7 @@ class SeedInitializationTest {
 		FixtureMonkey.builder().seed(builderSeed).build();
 
 		// then
-		then(Randoms.currentSeed()).isEqualTo(builderSeed);
+		then(SeedClaim.current().seed()).isEqualTo(builderSeed);
 	}
 
 }
