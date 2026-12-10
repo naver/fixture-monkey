@@ -53,7 +53,7 @@ import com.navercorp.fixturemonkey.api.option.FixtureMonkeyOptionsBuilder;
 import com.navercorp.fixturemonkey.api.plugin.Plugin;
 import com.navercorp.fixturemonkey.api.property.PropertyGenerator;
 import com.navercorp.fixturemonkey.api.property.PropertyNameResolver;
-import com.navercorp.fixturemonkey.api.random.Randoms;
+import com.navercorp.fixturemonkey.api.random.SeedClaim;
 import com.navercorp.fixturemonkey.api.type.Types;
 import com.navercorp.fixturemonkey.api.validator.ArbitraryValidator;
 import com.navercorp.fixturemonkey.buildergroup.ArbitraryBuilderCandidate;
@@ -649,12 +649,11 @@ public final class FixtureMonkeyBuilder {
 			expressionStrictMode
 		);
 
-		Randoms.applyBuilderSeed(seed);
+		SeedClaim.applyBuilderSeed(seed);
 
 		AssemblyTracer resolvedTracer = this.tracer != null ? this.tracer : AssemblyTracer.noOp();
 
 		AssemblyPlanner resolvedPlanner = new AssemblyPlanner(
-			seed,
 			jvmNodePromoters,
 			leafTypeResolvers,
 			candidateGeneratorWrapper,

@@ -25,8 +25,8 @@ import org.apiguardian.api.API.Status
 
 /**
  * A [CombinableArbitrary] that generates its values from a Kotest [Arb]. Every value is sampled from the random
- * [com.navercorp.fixturemonkey.api.random.Randoms] decides, so the implementations cannot sample the [Arb] any
- * other way.
+ * [com.navercorp.fixturemonkey.api.random.SeedClaim.random] returns, so the implementations cannot sample
+ * the [Arb] any other way.
  */
 @API(since = "1.2.6", status = Status.INTERNAL)
 sealed class KotestCombinableArbitrary<T>(protected val arb: Arb<T>) : CombinableArbitrary<T> {

@@ -38,7 +38,7 @@ import net.jqwik.engine.execution.lifecycle.CurrentTestDescriptor;
 import com.navercorp.fixturemonkey.api.arbitrary.CombinableArbitrary;
 import com.navercorp.fixturemonkey.api.engine.EngineUtils;
 import com.navercorp.fixturemonkey.api.lazy.LazyArbitrary;
-import com.navercorp.fixturemonkey.api.random.Randoms;
+import com.navercorp.fixturemonkey.api.random.SeedClaim;
 
 @SuppressWarnings("NullableProblems")
 @API(since = "0.6.9", status = Status.MAINTAINED)
@@ -48,8 +48,8 @@ public abstract class ArbitraryUtils {
 	private static final GeneratorCache GENERATORS = new GeneratorCache();
 
 	/**
-	 * Converts {@code arbitrary} to a {@link CombinableArbitrary} that samples it from the random {@link Randoms}
-	 * decides. Unlike {@link #sample(Arbitrary)}, it does not mix in edge cases.
+	 * Converts {@code arbitrary} to a {@link CombinableArbitrary} that samples it from the random
+	 * {@link SeedClaim#random()} returns. Unlike {@link #sample(Arbitrary)}, it does not mix in edge cases.
 	 *
 	 * @param arbitrary the arbitrary to sample
 	 * @param <T>       the value type
@@ -69,7 +69,7 @@ public abstract class ArbitraryUtils {
 
 	/**
 	 * Samples {@code arbitrary} the way {@link Arbitrary#sample()} does, edge cases included, but from the random
-	 * {@link Randoms} decides instead of jqwik's own.
+	 * {@link SeedClaim#random()} returns instead of jqwik's own.
 	 *
 	 * @param arbitrary the arbitrary to sample
 	 * @param <T>       the value type
@@ -80,7 +80,7 @@ public abstract class ArbitraryUtils {
 	}
 
 	private static <T> T draw(Arbitrary<T> arbitrary, Function<Arbitrary<T>, RandomGenerator<T>> generatorOf) {
-		Random random = Randoms.current();
+		Random random = SeedClaim.current().random();
 		return inSamplingContext(() -> generatorOf.apply(arbitrary).next(random).value());
 	}
 

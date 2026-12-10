@@ -32,7 +32,7 @@ import org.openjdk.jmh.annotations.Setup;
 import org.openjdk.jmh.annotations.State;
 import org.openjdk.jmh.infra.Blackhole;
 
-import com.navercorp.fixturemonkey.api.random.Randoms;
+import com.navercorp.fixturemonkey.api.random.SeedClaim;
 import com.navercorp.fixturemonkey.api.type.TypeCache;
 import com.navercorp.fixturemonkey.javax.validation.plugin.JavaxValidationPlugin;
 
@@ -54,7 +54,7 @@ public class SeedBenchmark {
 
 	@Benchmark
 	public void eachIterationCreatesNewJqwikSeed(Blackhole blackhole) throws Exception {
-		Randoms.newGlobalSeed(SEED);
+		SeedClaim.applyBuilderSeed(SEED);
 		blackhole.consume(generateOrderSheet());
 	}
 
