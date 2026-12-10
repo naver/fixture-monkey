@@ -79,8 +79,8 @@ class TypeInputParserRegistryTest {
 		JvmType result = registry.parse(jsonSchema);
 
 		// then
-		then(result).isInstanceOf(SyntheticJvmType.class);
-		SyntheticJvmType syntheticType = (SyntheticJvmType)result;
+		then(result).isInstanceOf(ClasslessJvmType.class);
+		ClasslessJvmType syntheticType = (ClasslessJvmType)result;
 		then(syntheticType.getMembers()).hasSize(1);
 		then(syntheticType.getMembers().get(0).getName()).isEqualTo("name");
 	}
@@ -95,8 +95,8 @@ class TypeInputParserRegistryTest {
 		JvmType result = registry.parse(tsType);
 
 		// then
-		then(result).isInstanceOf(SyntheticJvmType.class);
-		SyntheticJvmType syntheticType = (SyntheticJvmType)result;
+		then(result).isInstanceOf(ClasslessJvmType.class);
+		ClasslessJvmType syntheticType = (ClasslessJvmType)result;
 		then(syntheticType.getMembers()).hasSize(2);
 	}
 

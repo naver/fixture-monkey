@@ -102,4 +102,17 @@ public interface JvmType {
 		return null;
 	}
 
+	/**
+	 * Returns whether this type has no class of its own.
+	 * <p>
+	 * The raw type of a classless type is a marker class shared by every classless type, so it does not identify
+	 * the type. Cycle detection, which compares raw types, does not track a classless type, or a nested one would
+	 * look like a cycle of the marker class and stop its expansion.
+	 *
+	 * @return {@code true} if the raw type is a shared marker class rather than the class of this type
+	 */
+	default boolean isClassless() {
+		return false;
+	}
+
 }

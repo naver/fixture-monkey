@@ -211,7 +211,9 @@ public final class JvmNodeCandidateTree {
 
 		// Add current type to ancestors for children
 		Set<Class<?>> childAncestors = new HashSet<>(ancestorTypes);
-		childAncestors.add(rawType);
+		if (!jvmType.isClassless()) {
+			childAncestors.add(rawType);
+		}
 
 		// JvmMapEntryNodeCandidate is treated as a leaf - its key/value are expanded
 		// during JvmNodeTree transformation by expandMapKeyValue, similar to containers.

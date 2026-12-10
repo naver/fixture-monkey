@@ -149,7 +149,7 @@ public final class TypeScriptInputParser implements TypeInputParser {
 				return new ReflectiveJvmType(Object.class);
 			}
 
-			SyntheticJvmType.Builder builder = SyntheticJvmType.builder(typeName);
+			ClasslessJvmType.Builder builder = ClasslessJvmType.builder(typeName);
 			List<String> memberNames = new ArrayList<>();
 
 			while (true) {
@@ -233,8 +233,8 @@ public final class TypeScriptInputParser implements TypeInputParser {
 				Class<?> clazz = context.getClassLoader().loadClass(typeName);
 				return new ReflectiveJvmType(clazz);
 			} catch (ClassNotFoundException e) {
-				// Unknown type - return as synthetic with no members
-				return SyntheticJvmType.builder(typeName).build();
+				// Unknown type - return as classless with no members
+				return ClasslessJvmType.builder(typeName).build();
 			}
 		}
 

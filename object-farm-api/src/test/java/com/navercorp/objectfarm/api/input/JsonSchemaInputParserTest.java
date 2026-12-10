@@ -70,13 +70,13 @@ class JsonSchemaInputParserTest {
 		JvmType result = parser.parse(schema, context);
 
 		// then
-		then(result).isInstanceOf(SyntheticJvmType.class);
-		SyntheticJvmType syntheticType = (SyntheticJvmType)result;
+		then(result).isInstanceOf(ClasslessJvmType.class);
+		ClasslessJvmType syntheticType = (ClasslessJvmType)result;
 		then(syntheticType.getTypeName()).isEqualTo("Root");
 		then(syntheticType.getMembers()).hasSize(2);
 
-		List<SyntheticMember> members = syntheticType.getMembers();
-		then(members).extracting(SyntheticMember::getName).containsExactlyInAnyOrder("name", "age");
+		List<ClasslessMember> members = syntheticType.getMembers();
+		then(members).extracting(ClasslessMember::getName).containsExactlyInAnyOrder("name", "age");
 	}
 
 	@Test
@@ -105,15 +105,15 @@ class JsonSchemaInputParserTest {
 		JvmType result = parser.parse(schema, context);
 
 		// then
-		then(result).isInstanceOf(SyntheticJvmType.class);
-		SyntheticJvmType rootType = (SyntheticJvmType)result;
+		then(result).isInstanceOf(ClasslessJvmType.class);
+		ClasslessJvmType rootType = (ClasslessJvmType)result;
 		then(rootType.getMembers()).hasSize(1);
 
-		SyntheticMember addressMember = rootType.getMembers().get(0);
+		ClasslessMember addressMember = rootType.getMembers().get(0);
 		then(addressMember.getName()).isEqualTo("address");
-		then(addressMember.getType()).isInstanceOf(SyntheticJvmType.class);
+		then(addressMember.getType()).isInstanceOf(ClasslessJvmType.class);
 
-		SyntheticJvmType addressType = (SyntheticJvmType)addressMember.getType();
+		ClasslessJvmType addressType = (ClasslessJvmType)addressMember.getType();
 		then(addressType.getMembers()).hasSize(1);
 		then(addressType.getMembers().get(0).getName()).isEqualTo("city");
 	}

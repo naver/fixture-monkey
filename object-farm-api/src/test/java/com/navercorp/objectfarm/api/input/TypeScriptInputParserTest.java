@@ -58,10 +58,10 @@ class TypeScriptInputParserTest {
 		JvmType result = parser.parse(tsType, context);
 
 		// then
-		then(result).isInstanceOf(SyntheticJvmType.class);
-		SyntheticJvmType syntheticType = (SyntheticJvmType)result;
+		then(result).isInstanceOf(ClasslessJvmType.class);
+		ClasslessJvmType syntheticType = (ClasslessJvmType)result;
 		then(syntheticType.getMembers()).hasSize(2);
-		then(syntheticType.getMembers()).extracting(SyntheticMember::getName)
+		then(syntheticType.getMembers()).extracting(ClasslessMember::getName)
 			.containsExactly("name", "age");
 	}
 
@@ -74,8 +74,8 @@ class TypeScriptInputParserTest {
 		JvmType result = parser.parse(tsType, context);
 
 		// then
-		SyntheticJvmType syntheticType = (SyntheticJvmType)result;
-		List<SyntheticMember> members = syntheticType.getMembers();
+		ClasslessJvmType syntheticType = (ClasslessJvmType)result;
+		List<ClasslessMember> members = syntheticType.getMembers();
 
 		then(members.get(0).getType().getRawType()).isEqualTo(String.class);
 		then(members.get(1).getType().getRawType()).isEqualTo(Double.class);
@@ -92,7 +92,7 @@ class TypeScriptInputParserTest {
 		JvmType result = parser.parse(tsType, context);
 
 		// then
-		SyntheticJvmType syntheticType = (SyntheticJvmType)result;
+		ClasslessJvmType syntheticType = (ClasslessJvmType)result;
 		JvmType tagsType = syntheticType.getMembers().get(0).getType();
 		then(tagsType.getRawType()).isEqualTo(List.class);
 		then(tagsType.getTypeVariables().get(0).getRawType()).isEqualTo(String.class);
@@ -107,7 +107,7 @@ class TypeScriptInputParserTest {
 		JvmType result = parser.parse(tsType, context);
 
 		// then
-		SyntheticJvmType syntheticType = (SyntheticJvmType)result;
+		ClasslessJvmType syntheticType = (ClasslessJvmType)result;
 		JvmType itemsType = syntheticType.getMembers().get(0).getType();
 		then(itemsType.getRawType()).isEqualTo(List.class);
 		then(itemsType.getTypeVariables().get(0).getRawType()).isEqualTo(Double.class);
@@ -122,15 +122,15 @@ class TypeScriptInputParserTest {
 		JvmType result = parser.parse(tsType, context);
 
 		// then
-		SyntheticJvmType rootType = (SyntheticJvmType)result;
+		ClasslessJvmType rootType = (ClasslessJvmType)result;
 		then(rootType.getMembers()).hasSize(1);
 
 		JvmType userType = rootType.getMembers().get(0).getType();
-		then(userType).isInstanceOf(SyntheticJvmType.class);
+		then(userType).isInstanceOf(ClasslessJvmType.class);
 
-		SyntheticJvmType syntheticUserType = (SyntheticJvmType)userType;
+		ClasslessJvmType syntheticUserType = (ClasslessJvmType)userType;
 		then(syntheticUserType.getMembers()).hasSize(2);
-		then(syntheticUserType.getMembers()).extracting(SyntheticMember::getName)
+		then(syntheticUserType.getMembers()).extracting(ClasslessMember::getName)
 			.containsExactly("name", "email");
 	}
 
@@ -143,14 +143,14 @@ class TypeScriptInputParserTest {
 		JvmType result = parser.parse(tsType, context);
 
 		// then
-		SyntheticJvmType rootType = (SyntheticJvmType)result;
+		ClasslessJvmType rootType = (ClasslessJvmType)result;
 		JvmType itemsType = rootType.getMembers().get(0).getType();
 
 		then(itemsType.getRawType()).isEqualTo(List.class);
 		JvmType elementType = itemsType.getTypeVariables().get(0);
-		then(elementType).isInstanceOf(SyntheticJvmType.class);
+		then(elementType).isInstanceOf(ClasslessJvmType.class);
 
-		SyntheticJvmType itemType = (SyntheticJvmType)elementType;
+		ClasslessJvmType itemType = (ClasslessJvmType)elementType;
 		then(itemType.getMembers()).hasSize(2);
 	}
 
@@ -163,7 +163,7 @@ class TypeScriptInputParserTest {
 		JvmType result = parser.parse(tsType, context);
 
 		// then
-		SyntheticJvmType syntheticType = (SyntheticJvmType)result;
+		ClasslessJvmType syntheticType = (ClasslessJvmType)result;
 		then(syntheticType.getMembers()).hasSize(2);
 	}
 
@@ -176,7 +176,7 @@ class TypeScriptInputParserTest {
 		JvmType result = parser.parse(tsType, context);
 
 		// then
-		SyntheticJvmType syntheticType = (SyntheticJvmType)result;
+		ClasslessJvmType syntheticType = (ClasslessJvmType)result;
 		then(syntheticType.getMembers()).hasSize(2);
 	}
 
