@@ -100,7 +100,7 @@ jobs:
         env:
           OSSRH_USERNAME_TOKEN: ${{ secrets.OSSRHUSERNAME }}
           OSSRH_PASSWORD_TOKEN: ${{ secrets.OSSRHPASSWORD }}
-        run: ./gradlew :object-farm-api:publishObjectFarmApiPublicationToSonatypeRepository closeAndReleaseSonatypeStagingRepository
+        run: ./gradlew -PuseStaging=true :object-farm-api:publishObjectFarmApiPublicationToSonatypeRepository closeAndReleaseSonatypeStagingRepository
       - name: Close milestone
         if: github.event_name == 'release'
         uses: Beakyn/gha-close-milestone@v1.1.1

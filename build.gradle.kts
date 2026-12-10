@@ -63,6 +63,10 @@ subprojects {
 }
 
 nexusPublishing {
+    useStaging.set(
+        providers.gradleProperty("useStaging").map { it.toBoolean() }
+            .orElse(provider { !version.toString().endsWith("-SNAPSHOT") })
+    )
     repositories {
         sonatype { // only for users registered in Sonatype after 24 Feb 2021
             val ossrhUsernameToken: String = System.getenv("OSSRH_USERNAME_TOKEN") ?: ""
