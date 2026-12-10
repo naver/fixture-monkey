@@ -31,6 +31,7 @@ import com.navercorp.fixturemonkey.api.lazy.LazyArbitrary;
 import com.navercorp.fixturemonkey.planner.LazyValueHolder;
 import com.navercorp.fixturemonkey.seed.LazyEvaluationScope;
 import com.navercorp.objectfarm.api.expression.PathExpression;
+import com.navercorp.objectfarm.api.node.SeedScope;
 
 /**
  * Helpers around {@link LazyValueHolder} resolution.
@@ -62,7 +63,10 @@ final class LazyResolver {
 			return value;
 		}
 		LazyValueHolder holder = (LazyValueHolder)value;
-		return LazyEvaluationScope.runIn(state.assemblyTree.nextLazyScope(path), () -> evaluate(holder));
+		SeedScope lazyScope = state.assemblyTree.nextLazyScope(path);
+		try (LazyEvaluationScope.Activation ignored = LazyEvaluationScope.activate(lazyScope)) {
+			return evaluate(holder);
+		}
 	}
 
 	/**

@@ -566,10 +566,11 @@ class SeedClaimTest {
 	@Test
 	void randomInsideSeedScopeIsScopeRandom() throws Exception {
 		// when
-		boolean isScopeRandom = onNewThread(() -> SeedScope.runIn(
-			new SeedScope(SEED, 0),
-			() -> SeedClaim.current().random() == SeedScope.currentRandom()
-		));
+		boolean isScopeRandom = onNewThread(() -> {
+			try (SeedScope.Activation ignored = new SeedScope(SEED, 0).activate()) {
+				return SeedClaim.current().random() == SeedScope.currentRandom();
+			}
+		});
 
 		// then
 		then(isScopeRandom).isTrue();
