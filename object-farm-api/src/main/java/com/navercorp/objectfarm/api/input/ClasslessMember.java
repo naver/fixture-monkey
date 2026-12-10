@@ -26,43 +26,43 @@ import com.navercorp.objectfarm.api.nodecandidate.CreationMethod.CreationMethodT
 import com.navercorp.objectfarm.api.type.JvmType;
 
 /**
- * Represents a member of a {@link SyntheticJvmType}.
+ * Represents a member of a {@link ClasslessJvmType}.
  * <p>
- * This class defines a member (similar to a field) for types created from
- * schema definitions (JSON Schema, TypeScript-like syntax) rather than
- * actual Java classes.
+ * This class defines a member (similar to a field) for types without a loaded
+ * Java class, such as types created from schema definitions (JSON Schema,
+ * TypeScript-like syntax).
  * <p>
  * Note: This is intentionally named "Member" instead of "Property" to avoid
  * confusion with the existing Property concept in Fixture Monkey.
  * <p>
  * Example usage:
  * <pre>{@code
- * SyntheticMember member = new SyntheticMember("name", new ReflectiveJvmType(String.class));
+ * ClasslessMember member = new ClasslessMember("name", new ReflectiveJvmType(String.class));
  * }</pre>
  */
-public final class SyntheticMember {
+public final class ClasslessMember {
 	private final String name;
 	private final JvmType type;
 	private final CreationMethodType creationMethodType;
 
 	/**
-	 * Creates a new SyntheticMember with default creation method type (FIELD).
+	 * Creates a new ClasslessMember with default creation method type (FIELD).
 	 *
 	 * @param name the member name
 	 * @param type the member type
 	 */
-	public SyntheticMember(String name, JvmType type) {
+	public ClasslessMember(String name, JvmType type) {
 		this(name, type, CreationMethodType.FIELD);
 	}
 
 	/**
-	 * Creates a new SyntheticMember with a specified creation method type.
+	 * Creates a new ClasslessMember with a specified creation method type.
 	 *
 	 * @param name               the member name
 	 * @param type               the member type
 	 * @param creationMethodType the creation method type for this member
 	 */
-	public SyntheticMember(String name, JvmType type, CreationMethodType creationMethodType) {
+	public ClasslessMember(String name, JvmType type, CreationMethodType creationMethodType) {
 		this.name = Objects.requireNonNull(name, "Member name must not be null");
 		this.type = Objects.requireNonNull(type, "Member type must not be null");
 		this.creationMethodType = Objects.requireNonNull(creationMethodType, "Creation method type must not be null");
@@ -103,7 +103,7 @@ public final class SyntheticMember {
 		if (obj == null || getClass() != obj.getClass()) {
 			return false;
 		}
-		SyntheticMember that = (SyntheticMember)obj;
+		ClasslessMember that = (ClasslessMember)obj;
 		return Objects.equals(name, that.name)
 			&& Objects.equals(type, that.type)
 			&& creationMethodType == that.creationMethodType;
@@ -116,6 +116,6 @@ public final class SyntheticMember {
 
 	@Override
 	public String toString() {
-		return "SyntheticMember{name='" + name + "', type=" + type + ", creationMethodType=" + creationMethodType + "}";
+		return "ClasslessMember{name='" + name + "', type=" + type + ", creationMethodType=" + creationMethodType + "}";
 	}
 }

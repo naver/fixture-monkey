@@ -133,7 +133,7 @@ public final class JsonSchemaInputParser implements TypeInputParser {
 		}
 
 		Map<String, Object> propsMap = (Map<String, Object>)properties;
-		SyntheticJvmType.Builder builder = SyntheticJvmType.builder(typeName);
+		ClasslessJvmType.Builder builder = ClasslessJvmType.builder(typeName);
 
 		for (Map.Entry<String, Object> entry : propsMap.entrySet()) {
 			String propName = entry.getKey();

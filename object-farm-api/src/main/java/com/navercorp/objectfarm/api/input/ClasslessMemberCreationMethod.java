@@ -25,31 +25,31 @@ import org.jspecify.annotations.Nullable;
 import com.navercorp.objectfarm.api.nodecandidate.CreationMethod;
 
 /**
- * CreationMethod for synthetic type members.
+ * CreationMethod for classless type members.
  * <p>
- * Since synthetic types don't have actual Java reflection objects,
+ * Since classless types don't have actual Java reflection objects,
  * this only stores the intended creation method type and member name.
  * This is useful for schema-defined types (JSON Schema, TypeScript)
  * where the creation method is determined by the schema definition.
  * <p>
  * Example:
  * <pre>{@code
- * CreationMethod method = new SyntheticMemberCreationMethod(
+ * CreationMethod method = new ClasslessMemberCreationMethod(
  *     CreationMethodType.FIELD, "name"
  * );
  * }</pre>
  */
-public final class SyntheticMemberCreationMethod implements CreationMethod {
+public final class ClasslessMemberCreationMethod implements CreationMethod {
 	private final CreationMethodType type;
 	private final String memberName;
 
 	/**
-	 * Creates a new SyntheticMemberCreationMethod.
+	 * Creates a new ClasslessMemberCreationMethod.
 	 *
 	 * @param type       the intended creation method type
-	 * @param memberName the name of the synthetic member
+	 * @param memberName the name of the classless member
 	 */
-	public SyntheticMemberCreationMethod(CreationMethodType type, String memberName) {
+	public ClasslessMemberCreationMethod(CreationMethodType type, String memberName) {
 		this.type = Objects.requireNonNull(type, "Creation method type must not be null");
 		this.memberName = Objects.requireNonNull(memberName, "Member name must not be null");
 	}
@@ -60,7 +60,7 @@ public final class SyntheticMemberCreationMethod implements CreationMethod {
 	}
 
 	/**
-	 * Returns the name of the synthetic member.
+	 * Returns the name of the classless member.
 	 *
 	 * @return the member name
 	 */
@@ -76,7 +76,7 @@ public final class SyntheticMemberCreationMethod implements CreationMethod {
 		if (obj == null || getClass() != obj.getClass()) {
 			return false;
 		}
-		SyntheticMemberCreationMethod that = (SyntheticMemberCreationMethod)obj;
+		ClasslessMemberCreationMethod that = (ClasslessMemberCreationMethod)obj;
 		return type == that.type && Objects.equals(memberName, that.memberName);
 	}
 
@@ -87,6 +87,6 @@ public final class SyntheticMemberCreationMethod implements CreationMethod {
 
 	@Override
 	public String toString() {
-		return "SyntheticMemberCreationMethod{type=" + type + ", memberName='" + memberName + "'}";
+		return "ClasslessMemberCreationMethod{type=" + type + ", memberName='" + memberName + "'}";
 	}
 }

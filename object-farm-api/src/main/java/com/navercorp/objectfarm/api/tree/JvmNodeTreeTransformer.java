@@ -21,6 +21,7 @@ package com.navercorp.objectfarm.api.tree;
 import java.lang.reflect.Modifier;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.HashMap;
@@ -176,8 +177,11 @@ public final class JvmNodeTreeTransformer {
 
 		Set<Class<?>> ancestors = new HashSet<>();
 		for (JvmNode rootAncestor : rootAncestors) {
-			ancestors.add(rootAncestor.getConcreteType().getRawType());
-			ancestors.add(rootAncestor.getDeclaredType().getRawType());
+			for (JvmType ancestorType : Arrays.asList(rootAncestor.getConcreteType(), rootAncestor.getDeclaredType())) {
+				if (!ancestorType.isClassless()) {
+					ancestors.add(ancestorType.getRawType());
+				}
+			}
 		}
 
 		if (findChildCandidates(rootNode, ctx).isPresent()) {
@@ -670,7 +674,9 @@ public final class JvmNodeTreeTransformer {
 
 		// Add to ancestors for cycle detection
 		Set<Class<?>> childAncestors = new HashSet<>(ancestors);
-		childAncestors.add(rawType);
+		if (!nodeType.isClassless()) {
+			childAncestors.add(rawType);
+		}
 
 		// Create CandidateTree for this type
 		// When ExpansionContext is active and we need to expand this path,
@@ -828,7 +834,10 @@ public final class JvmNodeTreeTransformer {
 
 		// 5. Dynamically expand container nodes (sizes vary per call)
 		Set<Class<?>> childAncestors = new HashSet<>(ancestors);
-		childAncestors.add(parentNode.getConcreteType().getRawType());
+		JvmType parentType = parentNode.getConcreteType();
+		if (!parentType.isClassless()) {
+			childAncestors.add(parentType.getRawType());
+		}
 
 		for (JvmNode containerNode : snapshot.containerNodes) {
 			JvmNode clonedContainer = requireClone(cloneMap, containerNode);
@@ -918,7 +927,10 @@ public final class JvmNodeTreeTransformer {
 			PathExpression currentRelPath = relativePathFromRoot.get(current);
 
 			// Collect all types present in the subtree for cycle detection at cache-read time
-			subtreeTypes.add(current.getConcreteType().getRawType());
+			JvmType currentType = current.getConcreteType();
+			if (!currentType.isClassless()) {
+				subtreeTypes.add(currentType.getRawType());
+			}
 
 			// Collect nodeToCandidate mapping
 			JvmNodeCandidate candidate = ctx.nodeToCandidate.get(current);

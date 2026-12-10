@@ -29,34 +29,34 @@ import com.navercorp.objectfarm.api.nodecandidate.JvmNodeCandidateGenerator;
 import com.navercorp.objectfarm.api.type.JvmType;
 
 /**
- * Generator for creating node candidates from {@link SyntheticJvmType}.
+ * Generator for creating node candidates from {@link ClasslessJvmType}.
  * <p>
- * This generator converts the members of a synthetic type into
- * {@link JvmNodeCandidate} instances, allowing synthetic types to be
+ * This generator converts the members of a classless type into
+ * {@link JvmNodeCandidate} instances, allowing classless types to be
  * used within the existing node candidate tree infrastructure.
  * <p>
  * Example usage:
  * <pre>{@code
- * SyntheticNodeCandidateGenerator generator = new SyntheticNodeCandidateGenerator();
- * SyntheticJvmType type = SyntheticJvmType.builder("User")
+ * ClasslessNodeCandidateGenerator generator = new ClasslessNodeCandidateGenerator();
+ * ClasslessJvmType type = ClasslessJvmType.builder("User")
  *     .member("name", new ReflectiveJvmType(String.class))
  *     .build();
  *
  * List<JvmNodeCandidate> candidates = generator.generateNextNodeCandidates(type);
  * }</pre>
  */
-public final class SyntheticNodeCandidateGenerator implements JvmNodeCandidateGenerator {
+public final class ClasslessNodeCandidateGenerator implements JvmNodeCandidateGenerator {
 	@Override
 	public List<JvmNodeCandidate> generateNextNodeCandidates(JvmType jvmType) {
-		if (!(jvmType instanceof SyntheticJvmType)) {
+		if (!(jvmType instanceof ClasslessJvmType)) {
 			return Collections.emptyList();
 		}
 
-		SyntheticJvmType syntheticType = (SyntheticJvmType)jvmType;
+		ClasslessJvmType classlessType = (ClasslessJvmType)jvmType;
 
-		return syntheticType.getMembers().stream()
+		return classlessType.getMembers().stream()
 			.map(member -> {
-				CreationMethod creationMethod = new SyntheticMemberCreationMethod(
+				CreationMethod creationMethod = new ClasslessMemberCreationMethod(
 					member.getCreationMethodType(),
 					member.getName()
 				);
@@ -67,6 +67,6 @@ public final class SyntheticNodeCandidateGenerator implements JvmNodeCandidateGe
 
 	@Override
 	public boolean isSupported(JvmType jvmType) {
-		return jvmType instanceof SyntheticJvmType;
+		return jvmType instanceof ClasslessJvmType;
 	}
 }

@@ -39,8 +39,8 @@ import org.jspecify.annotations.Nullable;
  * channels (raw type, type variables, annotations, component type, nullability)
  * is carried directly on this type; no language-specific subclass is required.
  * <p>
- * Contrast with {@link com.navercorp.objectfarm.api.input.SyntheticJvmType}, which
- * represents schema-defined types that have no backing {@link Class}.
+ * Contrast with {@link com.navercorp.objectfarm.api.input.ClasslessJvmType}, which
+ * represents types that have no backing {@link Class}, such as schema-defined types.
  */
 public final class ReflectiveJvmType implements JvmType {
 	private final Class<?> rawType;
