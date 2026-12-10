@@ -94,7 +94,6 @@ class NestedContainerTreeTest {
 		);
 
 		return JavaNodeContext.builder()
-			.seed(12345L)
 			.nodePromoters(Collections.singletonList(new JavaDefaultNodePromoter(promoters)))
 			.containerSizeResolver(sizeResolver)
 			.build();
