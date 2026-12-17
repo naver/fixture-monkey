@@ -288,6 +288,7 @@ public final class AssemblyPlanner implements LeafTypeRegistry {
 			analyzedDefinedScopes,
 			scopeSet,
 			nodeTreeFactory,
+			resolverContext,
 			inlinedValueResolver,
 			typeMetadataCache,
 			analyzeTimeNanos,

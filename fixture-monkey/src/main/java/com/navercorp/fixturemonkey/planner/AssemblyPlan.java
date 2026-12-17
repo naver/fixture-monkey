@@ -30,6 +30,7 @@ import com.navercorp.fixturemonkey.tree.NodeTreeFactory;
 import com.navercorp.objectfarm.api.input.InlinedValueResolver;
 import com.navercorp.objectfarm.api.node.SeedScope;
 import com.navercorp.objectfarm.api.tree.JvmNodeTree;
+import com.navercorp.objectfarm.api.tree.PathResolverContext;
 
 /**
  * Plan produced by {@link AssemblyPlanner} that downstream {@code Assembler}s consume to assemble values.
@@ -53,6 +54,7 @@ public final class AssemblyPlan {
 	private final List<AnalyzedScope> analyzedDefinedScopes;
 	private final ScopeSet scopeSet;
 	private final NodeTreeFactory nodeTreeFactory;
+	private final PathResolverContext resolverContext;
 	private final InlinedValueResolver inlinedValueResolver;
 	private final ConcurrentHashMap<?, ?> typeMetadataCache;
 	private final long analyzeTimeNanos;
@@ -68,6 +70,7 @@ public final class AssemblyPlan {
 	 * @param analyzedDefinedScopes the analyzed defined scopes, the one with the lowest precedence first
 	 * @param scopeSet              the scopes of the sample, asked which instantiators apply where
 	 * @param nodeTreeFactory       builds the trees assembly needs on demand the way this plan builds its own
+	 * @param resolverContext       the path resolvers this plan builds its trees with, such as the declared sizes
 	 * @param inlinedValueResolver  decomposes a value passed to {@code set(...)} the way planning did
 	 * @param typeMetadataCache     metadata assembly derives per type, kept across samples
 	 * @param analyzeTimeNanos      time spent in ManipulatorAnalyzer.analyze() in nanoseconds
@@ -81,6 +84,7 @@ public final class AssemblyPlan {
 		List<AnalyzedScope> analyzedDefinedScopes,
 		ScopeSet scopeSet,
 		NodeTreeFactory nodeTreeFactory,
+		PathResolverContext resolverContext,
 		InlinedValueResolver inlinedValueResolver,
 		ConcurrentHashMap<?, ?> typeMetadataCache,
 		long analyzeTimeNanos,
@@ -93,6 +97,7 @@ public final class AssemblyPlan {
 		this.analyzedDefinedScopes = analyzedDefinedScopes;
 		this.scopeSet = scopeSet;
 		this.nodeTreeFactory = nodeTreeFactory;
+		this.resolverContext = resolverContext;
 		this.inlinedValueResolver = inlinedValueResolver;
 		this.typeMetadataCache = typeMetadataCache;
 		this.analyzeTimeNanos = analyzeTimeNanos;
@@ -182,6 +187,16 @@ public final class AssemblyPlan {
 	 */
 	public NodeTreeFactory getNodeTreeFactory() {
 		return nodeTreeFactory;
+	}
+
+	/**
+	 * Returns the path resolvers this plan builds its trees with, which also size what is not a container, such as
+	 * the length of a {@link String} a size was declared for.
+	 *
+	 * @return the path resolver context
+	 */
+	public PathResolverContext getResolverContext() {
+		return resolverContext;
 	}
 
 	/**
