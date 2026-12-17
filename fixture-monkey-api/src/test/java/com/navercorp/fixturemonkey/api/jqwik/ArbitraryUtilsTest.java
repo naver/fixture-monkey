@@ -31,7 +31,7 @@ import net.jqwik.api.Arbitraries;
 import net.jqwik.api.Arbitrary;
 
 import com.navercorp.fixturemonkey.api.arbitrary.MonkeyStringArbitrary;
-import com.navercorp.fixturemonkey.api.random.Randoms;
+import com.navercorp.fixturemonkey.api.random.SeedClaim;
 
 class ArbitraryUtilsTest {
 	private static final long SEED = 20260926L;
@@ -77,7 +77,7 @@ class ArbitraryUtilsTest {
 	}
 
 	private static <T> List<T> sampleWithSeed(Supplier<T> sampler) {
-		Randoms.newGlobalSeed(SEED);
+		SeedClaim.applyBuilderSeed(SEED);
 		return IntStream.range(0, SAMPLE_SIZE).mapToObj(i -> sampler.get()).collect(Collectors.toList());
 	}
 }

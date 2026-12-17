@@ -123,7 +123,7 @@ public final class FixtureMonkey {
 		this.monkeyManipulatorFactory = monkeyManipulatorFactory;
 		this.assemblyPlanner = assemblyPlanner != null
 			? assemblyPlanner
-			: new AssemblyPlanner(System.nanoTime());
+			: new AssemblyPlanner();
 		this.tracer = tracer;
 		this.registeredScopes = registeredScopesOf(registeredBuilders);
 	}

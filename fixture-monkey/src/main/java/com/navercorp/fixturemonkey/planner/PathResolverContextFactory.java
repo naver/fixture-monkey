@@ -32,6 +32,7 @@ import com.navercorp.fixturemonkey.api.generator.ArbitraryContainerInfo;
 import com.navercorp.fixturemonkey.api.option.FixtureMonkeyOptions;
 import com.navercorp.fixturemonkey.customizer.TiedScopeResolver;
 import com.navercorp.fixturemonkey.planner.AnalysisResult;
+import com.navercorp.fixturemonkey.seed.MonkeySeedScopeSource;
 import com.navercorp.fixturemonkey.tree.ContainerSizeResolverFactory;
 import com.navercorp.objectfarm.api.expression.PathExpression;
 import com.navercorp.objectfarm.api.node.ContainerSizeResolver;
@@ -51,9 +52,14 @@ import com.navercorp.objectfarm.api.tree.ResolutionListener;
 @API(since = "1.2.0", status = Status.EXPERIMENTAL)
 final class PathResolverContextFactory {
 	private final ContainerSizeResolverFactory containerSizeResolverFactory;
+	private final MonkeySeedScopeSource monkeySeedScopeSource;
 
-	public PathResolverContextFactory(ContainerSizeResolverFactory containerSizeResolverFactory) {
+	public PathResolverContextFactory(
+		ContainerSizeResolverFactory containerSizeResolverFactory,
+		MonkeySeedScopeSource monkeySeedScopeSource
+	) {
 		this.containerSizeResolverFactory = containerSizeResolverFactory;
+		this.monkeySeedScopeSource = monkeySeedScopeSource;
 	}
 
 	/**
@@ -90,7 +96,10 @@ final class PathResolverContextFactory {
 
 		if (isFixed) {
 			builder.defaultContainerSizeResolver(
-				containerSizeResolverFactory.createFixedContainerSizeResolver(options)
+				containerSizeResolverFactory.createFixedContainerSizeResolver(
+					options,
+					monkeySeedScopeSource.fixedUnspecifiedSizes()
+				)
 			);
 		}
 

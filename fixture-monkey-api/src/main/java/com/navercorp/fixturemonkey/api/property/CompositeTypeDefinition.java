@@ -23,7 +23,7 @@ import java.util.List;
 import org.apiguardian.api.API;
 import org.apiguardian.api.API.Status;
 
-import com.navercorp.fixturemonkey.api.random.Randoms;
+import com.navercorp.fixturemonkey.api.random.SeedClaim;
 
 /**
  * It is for internal use only. It can be changed or removed at any time.
@@ -37,7 +37,7 @@ public final class CompositeTypeDefinition implements TypeDefinition {
 
 	public CompositeTypeDefinition(List<TypeDefinition> typeDefinitions) {
 		this.typeDefinitions = typeDefinitions;
-		this.resolvedTypeDefinition = typeDefinitions.get(Randoms.nextInt(typeDefinitions.size()));
+		this.resolvedTypeDefinition = typeDefinitions.get(SeedClaim.current().nextInt(typeDefinitions.size()));
 	}
 
 	public List<TypeDefinition> getTypeDefinitions() {

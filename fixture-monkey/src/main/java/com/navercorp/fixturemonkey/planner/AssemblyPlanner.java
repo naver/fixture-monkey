@@ -36,7 +36,6 @@ import com.navercorp.fixturemonkey.api.generator.ArbitraryContainerInfo;
 import com.navercorp.fixturemonkey.api.instantiator.InstantiatorProcessResult;
 import com.navercorp.fixturemonkey.api.option.FixtureMonkeyOptions;
 import com.navercorp.fixturemonkey.api.property.Property;
-import com.navercorp.fixturemonkey.api.random.Randoms;
 import com.navercorp.fixturemonkey.api.type.Types;
 import com.navercorp.fixturemonkey.customizer.PathDirective;
 import com.navercorp.fixturemonkey.customizer.ScopeChain;
@@ -46,6 +45,8 @@ import com.navercorp.fixturemonkey.customizer.TiedScopeResolver;
 import com.navercorp.fixturemonkey.plugin.LeafTypeRegistry;
 import com.navercorp.fixturemonkey.property.JvmNodePropertyFactory;
 import com.navercorp.fixturemonkey.seed.LazyEvaluationScope;
+import com.navercorp.fixturemonkey.seed.LazySeedScopeSource;
+import com.navercorp.fixturemonkey.seed.MonkeySeedScopeSource;
 import com.navercorp.fixturemonkey.tracing.TraceContext;
 import com.navercorp.fixturemonkey.tracing.TraceContextResolutionListener;
 import com.navercorp.fixturemonkey.tree.ContainerSizeResolverFactory;
@@ -65,7 +66,6 @@ import com.navercorp.objectfarm.api.node.JvmNodePromoter;
 import com.navercorp.objectfarm.api.node.LeafTypeResolver;
 import com.navercorp.objectfarm.api.node.NodeCustomizer;
 import com.navercorp.objectfarm.api.node.SeedScope;
-import com.navercorp.objectfarm.api.node.SeedState;
 import com.navercorp.objectfarm.api.nodecandidate.FirstMatchNodeCandidateGenerator;
 import com.navercorp.objectfarm.api.nodecandidate.JvmNodeCandidate;
 import com.navercorp.objectfarm.api.nodecandidate.JvmNodeCandidateGenerator;
@@ -102,8 +102,7 @@ import com.navercorp.objectfarm.api.type.ReflectiveJvmType;
 public final class AssemblyPlanner implements LeafTypeRegistry {
 	private static final ContainerDetector CONTAINER_DETECTOR = ContainerDetector.standard();
 
-	private final SeedState seedState;
-	private long lastSeenSeedId = -1;
+	private final MonkeySeedScopeSource monkeySeedScopeSource;
 
 	// Performance optimization cache for (JvmNodeContext, JvmNodeCandidateTree) — keyed by (type, options identity).
 	// NOTE: AssemblyPlan/JvmNodeTree are NOT cached because container sizes must vary on each call.
@@ -126,18 +125,21 @@ public final class AssemblyPlanner implements LeafTypeRegistry {
 	private final PathResolverContextFactory pathResolverContextFactory;
 
 	/**
-	 * Creates a new planner with the specified seed.
-	 *
-	 * @param seed the seed for random generation
+	 * Creates a new planner taking its scopes from the seed claim in use on each thread.
 	 */
-	public AssemblyPlanner(long seed) {
-		this(seed, Collections.emptyList(), Collections.emptyList(), null, InlinedValueResolver.noOp());
+	public AssemblyPlanner() {
+		this(
+			Collections.emptyList(),
+			Collections.emptyList(),
+			null,
+			InlinedValueResolver.noOp(),
+			MonkeySeedScopeSource.ofThread()
+		);
 	}
 
 	/**
 	 * Creates a new planner with all configurable components.
 	 *
-	 * @param seed                       the seed for random generation
 	 * @param additionalPromoters        additional node promoters (e.g., KotlinNodePromoter)
 	 * @param additionalLeafTypeResolvers additional leaf type resolvers (e.g., KotlinLeafTypeResolver)
 	 * @param candidateGeneratorWrapper  wraps the candidate generator with platform-specific
@@ -145,32 +147,37 @@ public final class AssemblyPlanner implements LeafTypeRegistry {
 	 * @param inlinedValueResolver       reconstructs value types a JVM language inlined into the
 	 *                                   owning member's field while a value passed to
 	 *                                   {@code set(...)} is decomposed
+	 * @param monkeySeedScopeSource      the source of the seed scopes of the {@code FixtureMonkey} the planner
+	 *                                   plans for, which builder scopes and the unspecified container sizes of
+	 *                                   {@code fixed()} builders are taken from
 	 */
 	public AssemblyPlanner(
-		long seed,
 		List<JvmNodePromoter> additionalPromoters,
 		List<LeafTypeResolver> additionalLeafTypeResolvers,
 		@Nullable UnaryOperator<JvmNodeCandidateGenerator> candidateGeneratorWrapper,
-		InlinedValueResolver inlinedValueResolver
+		InlinedValueResolver inlinedValueResolver,
+		MonkeySeedScopeSource monkeySeedScopeSource
 	) {
-		this.seedState = new SeedState(seed);
 		this.inlinedValueResolver = inlinedValueResolver;
+		this.monkeySeedScopeSource = monkeySeedScopeSource;
 		List<JvmNodePromoter> resolvedPromoters = additionalPromoters != null
 			? additionalPromoters
 			: Collections.emptyList();
 		this.additionalLeafTypeResolvers =
 			additionalLeafTypeResolvers != null ? additionalLeafTypeResolvers : Collections.emptyList();
-		this.containerSizeResolverFactory = new ContainerSizeResolverFactory(seedState);
+		this.containerSizeResolverFactory = new ContainerSizeResolverFactory();
 		this.containerValuePruner = new ContainerValuePruner(CONTAINER_DETECTOR);
 		NodeContextFactory nodeContextFactory = new NodeContextFactory(
-			seedState,
 			containerSizeResolverFactory,
 			resolvedPromoters,
 			this.additionalLeafTypeResolvers,
 			candidateGeneratorWrapper
 		);
 		this.treeCache = new TreeContextCache(new JvmNodeCandidateTreeContext(), nodeContextFactory);
-		this.pathResolverContextFactory = new PathResolverContextFactory(containerSizeResolverFactory);
+		this.pathResolverContextFactory = new PathResolverContextFactory(
+			containerSizeResolverFactory,
+			monkeySeedScopeSource
+		);
 	}
 
 	public AssemblyPlan plan(
@@ -189,25 +196,17 @@ public final class AssemblyPlanner implements LeafTypeRegistry {
 	/**
 	 * Returns the seed scope of a new builder. A builder created while a lazy value is being evaluated — by
 	 * {@code setLazy} or {@code thenApply} — takes a scope nested in the evaluation's, so how many samples came before
-	 * does not change it; any other builder takes the next scope of this planner's seed.
+	 * does not change it; any other builder takes the next builder scope of the {@code FixtureMonkey}'s seed scope
+	 * source.
 	 *
 	 * @return the new builder's seed scope
 	 */
 	public SeedScope newBuilderScope() {
-		LazyEvaluationScope lazyEvaluationScope = LazyEvaluationScope.current();
-		if (lazyEvaluationScope != null) {
-			return lazyEvaluationScope.nextBuilder();
+		LazySeedScopeSource lazySeedScopeSource = LazyEvaluationScope.currentSource();
+		if (lazySeedScopeSource != null) {
+			return lazySeedScopeSource.nextBuilder();
 		}
-		resetSeedStateIfSeedChanged();
-		return seedState.nextScope();
-	}
-
-	private synchronized void resetSeedStateIfSeedChanged() {
-		long seedId = Randoms.currentSeedId();
-		if (seedId != lastSeenSeedId) {
-			seedState.reset(Randoms.currentSeed());
-			lastSeenSeedId = seedId;
-		}
+		return monkeySeedScopeSource.nextBuilder();
 	}
 
 	private AssemblyPlan buildAssemblyPlan(

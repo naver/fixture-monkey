@@ -24,7 +24,7 @@ import org.apiguardian.api.API;
 import org.apiguardian.api.API.Status;
 import org.jspecify.annotations.Nullable;
 
-import com.navercorp.fixturemonkey.api.random.Randoms;
+import com.navercorp.fixturemonkey.api.random.SeedClaim;
 
 /**
  * It would generate an object may be {@code null} with a {@code nullProbability}% chance.
@@ -82,7 +82,7 @@ final class NullInjectCombinableArbitrary<T> implements CombinableArbitrary<T> {
 		if (frequencyNull <= 0) {
 			return object;
 		}
-		int currentSeed = Randoms.nextInt(1000);
+		int currentSeed = SeedClaim.current().nextInt(1000);
 		return currentSeed < frequencyNull ? null : object;
 	}
 }

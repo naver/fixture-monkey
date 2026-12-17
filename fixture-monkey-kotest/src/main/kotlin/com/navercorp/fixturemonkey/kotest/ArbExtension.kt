@@ -22,7 +22,7 @@ package com.navercorp.fixturemonkey.kotest
 
 import com.navercorp.fixturemonkey.ArbitraryBuilder
 import com.navercorp.fixturemonkey.FixtureMonkey
-import com.navercorp.fixturemonkey.api.random.Randoms
+import com.navercorp.fixturemonkey.api.random.SeedClaim
 import com.navercorp.fixturemonkey.api.property.PropertySelector
 import com.navercorp.fixturemonkey.kotlin.KotlinTypeDefaultArbitraryBuilder
 import com.navercorp.fixturemonkey.kotlin.giveMeKotlinBuilder
@@ -72,4 +72,4 @@ fun <T : Any?> ArbitraryBuilder<T>.setArb(propertySelector: PropertySelector, ar
 fun <T : Any?> ArbitraryBuilder<T>.setArb(p: KProperty1<T, Any?>, arb: Arb<Any>): ArbitraryBuilder<T> =
     this.set(propertyExpressionGenerator(p), Supplier { arb.sampleInScope() })
 
-internal fun <T> Arb<T>.sampleInScope(): T = single(RandomSource.seeded(Randoms.current().nextLong()))
+internal fun <T> Arb<T>.sampleInScope(): T = single(RandomSource.seeded(SeedClaim.current().random().nextLong()))

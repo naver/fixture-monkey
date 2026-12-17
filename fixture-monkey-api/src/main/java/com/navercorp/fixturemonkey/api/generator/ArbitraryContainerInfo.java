@@ -21,7 +21,7 @@ package com.navercorp.fixturemonkey.api.generator;
 import org.apiguardian.api.API;
 import org.apiguardian.api.API.Status;
 
-import com.navercorp.fixturemonkey.api.random.Randoms;
+import com.navercorp.fixturemonkey.api.random.SeedClaim;
 
 @API(since = "0.4.0", status = Status.MAINTAINED)
 public final class ArbitraryContainerInfo {
@@ -53,7 +53,7 @@ public final class ArbitraryContainerInfo {
 			return this.elementMinSize;
 		}
 
-		return this.elementMinSize + Randoms.nextInt(this.elementMaxSize - this.elementMinSize + 1);
+		return this.elementMinSize + SeedClaim.current().nextInt(this.elementMaxSize - this.elementMinSize + 1);
 	}
 
 	@Override

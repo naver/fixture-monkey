@@ -28,7 +28,7 @@ import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonSubTypes.Type;
 
 import com.navercorp.fixturemonkey.api.property.Property;
-import com.navercorp.fixturemonkey.api.random.Randoms;
+import com.navercorp.fixturemonkey.api.random.SeedClaim;
 
 @API(since = "1.1.16", status = Status.EXPERIMENTAL)
 public abstract class Jackson3Annotations {
@@ -44,7 +44,7 @@ public abstract class Jackson3Annotations {
 
 	public static Class<?> getRandomJsonSubType(JsonSubTypes jsonSubTypes) {
 		Type[] types = jsonSubTypes.value();
-		int random = Randoms.nextInt(types.length);
+		int random = SeedClaim.current().nextInt(types.length);
 		return types[random].value();
 	}
 }

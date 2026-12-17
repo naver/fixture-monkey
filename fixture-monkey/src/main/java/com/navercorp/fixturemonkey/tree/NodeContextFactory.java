@@ -63,7 +63,6 @@ import com.navercorp.objectfarm.api.node.JvmNodeContext;
 import com.navercorp.objectfarm.api.node.JvmNodePromoter;
 import com.navercorp.objectfarm.api.node.LeafTypeResolver;
 import com.navercorp.objectfarm.api.node.SeedScope;
-import com.navercorp.objectfarm.api.node.SeedState;
 import com.navercorp.objectfarm.api.nodecandidate.JavaFieldNodeCandidateGenerator;
 import com.navercorp.objectfarm.api.nodecandidate.JvmNodeCandidateGenerator;
 import com.navercorp.objectfarm.api.type.JvmType;
@@ -90,20 +89,17 @@ public final class NodeContextFactory {
 			|| rt == WildcardRawType.class;
 	};
 
-	private final SeedState seedState;
 	private final ContainerSizeResolverFactory containerSizeResolverFactory;
 	private final List<JvmNodePromoter> additionalPromoters;
 	private final List<LeafTypeResolver> additionalLeafTypeResolvers;
 	private final @Nullable UnaryOperator<JvmNodeCandidateGenerator> candidateGeneratorWrapper;
 
 	public NodeContextFactory(
-		SeedState seedState,
 		ContainerSizeResolverFactory containerSizeResolverFactory,
 		List<JvmNodePromoter> additionalPromoters,
 		List<LeafTypeResolver> additionalLeafTypeResolvers,
 		@Nullable UnaryOperator<JvmNodeCandidateGenerator> candidateGeneratorWrapper
 	) {
-		this.seedState = seedState;
 		this.containerSizeResolverFactory = containerSizeResolverFactory;
 		this.additionalPromoters = additionalPromoters;
 		this.additionalLeafTypeResolvers = additionalLeafTypeResolvers;
@@ -121,7 +117,6 @@ public final class NodeContextFactory {
 		ContainerSizeResolver containerSizeResolver = containerSizeResolverFactory.createContainerSizeResolver(options);
 
 		JavaNodeContext.Builder builder = JavaNodeContext.builder()
-			.seedState(seedState)
 			.nodePromoters(Collections.singletonList(new JavaDefaultNodePromoter(createNodePromoters())))
 			.containerSizeResolver(containerSizeResolver);
 
