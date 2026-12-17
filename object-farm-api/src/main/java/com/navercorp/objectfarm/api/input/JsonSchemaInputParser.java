@@ -308,6 +308,9 @@ public final class JsonSchemaInputParser implements TypeInputParser {
 						case 'f':
 							sb.append('\f');
 							break;
+						case 'u':
+							sb.append(parseUnicodeEscape());
+							break;
 						default:
 							sb.append(escaped);
 					}
@@ -319,6 +322,36 @@ public final class JsonSchemaInputParser implements TypeInputParser {
 			}
 
 			throw new TypeParseException("Unterminated string");
+		}
+
+		private char parseUnicodeEscape() {
+			if (pos + 4 >= input.length()) {
+				throw new TypeParseException("Unexpected end of unicode escape at position " + pos);
+			}
+			int code = 0;
+			for (int i = 1; i <= 4; i++) {
+				char hex = input.charAt(pos + i);
+				int digit = hexDigit(hex);
+				if (digit < 0) {
+					throw new TypeParseException("Invalid unicode escape at position " + pos);
+				}
+				code = code * 16 + digit;
+			}
+			pos += 4;
+			return (char)code;
+		}
+
+		private int hexDigit(char character) {
+			if (character >= '0' && character <= '9') {
+				return character - '0';
+			}
+			if (character >= 'a' && character <= 'f') {
+				return character - 'a' + 10;
+			}
+			if (character >= 'A' && character <= 'F') {
+				return character - 'A' + 10;
+			}
+			return -1;
 		}
 
 		private Number parseNumber() {

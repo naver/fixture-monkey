@@ -138,4 +138,68 @@ class JsonSchemaInputParserTest {
 			.isInstanceOf(TypeParseException.class)
 			.hasMessageContaining("type");
 	}
+
+	@Test
+	void parseShouldDecodeUnicodeEscapeInPropertyName() {
+		// given
+		String schema = "{\"type\":\"object\",\"properties\":{\"\\uD55C\":{\"type\":\"string\"}}}";
+
+		// when
+		JvmType result = parser.parse(schema, context);
+
+		// then
+		then(result).isInstanceOf(ClasslessJvmType.class);
+		ClasslessJvmType rootType = (ClasslessJvmType)result;
+		then(rootType.getMembers()).extracting(ClasslessMember::getName).containsExactly("한");
+	}
+
+	@Test
+	void parseShouldDecodeSurrogatePairUnicodeEscape() {
+		// given
+		String schema = "{\"type\":\"object\",\"properties\":{\"\\uD83D\\uDE00\":{\"type\":\"string\"}}}";
+
+		// when
+		JvmType result = parser.parse(schema, context);
+
+		// then
+		then(result).isInstanceOf(ClasslessJvmType.class);
+		ClasslessJvmType rootType = (ClasslessJvmType)result;
+		then(rootType.getMembers()).extracting(ClasslessMember::getName).containsExactly("😀");
+	}
+
+	@Test
+	void parseShouldDecodeUnicodeEscapeMixedWithText() {
+		// given
+		String schema = "{\"type\":\"object\",\"properties\":{\"a\\u0062c\":{\"type\":\"string\"}}}";
+
+		// when
+		JvmType result = parser.parse(schema, context);
+
+		// then
+		then(result).isInstanceOf(ClasslessJvmType.class);
+		ClasslessJvmType rootType = (ClasslessJvmType)result;
+		then(rootType.getMembers()).extracting(ClasslessMember::getName).containsExactly("abc");
+	}
+
+	@Test
+	void parseShouldThrowExceptionForInvalidUnicodeEscape() {
+		// given
+		String schema = "{\"type\":\"object\",\"properties\":{\"\\u12G4\":{\"type\":\"string\"}}}";
+
+		// when & then
+		thenThrownBy(() -> parser.parse(schema, context))
+			.isInstanceOf(TypeParseException.class)
+			.hasMessageContaining("unicode escape");
+	}
+
+	@Test
+	void parseShouldThrowExceptionForTruncatedUnicodeEscape() {
+		// given
+		String schema = "{\"type\":\"object\",\"properties\":{\"\\u12";
+
+		// when & then
+		thenThrownBy(() -> parser.parse(schema, context))
+			.isInstanceOf(TypeParseException.class)
+			.hasMessageContaining("unicode escape");
+	}
 }
