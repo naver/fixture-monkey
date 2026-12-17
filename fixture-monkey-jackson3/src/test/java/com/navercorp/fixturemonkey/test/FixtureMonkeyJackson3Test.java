@@ -114,6 +114,20 @@ class FixtureMonkeyJackson3Test {
 	}
 
 	@Test
+	void sampleParameterizedArrayComponentKeepsItsElementType() {
+		List<StringValue>[] actual = SUT.giveMeBuilder(new TypeReference<List<StringValue>[]>() {
+			})
+			.size("$", 1)
+			.size("$[0]", 1)
+			.set("$[0][0].innerValue", "expected")
+			.sample();
+
+		List<?> generated = actual[0];
+		then(generated.get(0)).isInstanceOf(StringValue.class);
+		then(actual[0].get(0).getInnerValue()).isEqualTo("expected");
+	}
+
+	@Test
 	void sampleGenericArray() {
 		StringValue actual = SUT.giveMeBuilder(new TypeReference<StringValue[][]>() {
 			})
