@@ -34,7 +34,7 @@
   },
   "overrides": {
     "body-parser": "^1.20.9",
-    "dompurify": "^3.4.17",
+    "dompurify": "^3.5.1",
     "fast-uri": "^3.1.9",
     "follow-redirects": "^1.16.0",
     "http-proxy-middleware": "^2.0.12",
