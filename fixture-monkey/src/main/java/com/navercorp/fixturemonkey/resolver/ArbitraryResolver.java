@@ -51,6 +51,7 @@ import com.navercorp.fixturemonkey.assembly.AssembleContext;
 import com.navercorp.fixturemonkey.assembly.ValueProjectionAssembler;
 import com.navercorp.fixturemonkey.builder.ArbitraryBuilderContext;
 import com.navercorp.fixturemonkey.customizer.Scope;
+import com.navercorp.fixturemonkey.customizer.ScopeRankResolver;
 import com.navercorp.fixturemonkey.customizer.ScopeSet;
 import com.navercorp.fixturemonkey.planner.AssemblyPlan;
 import com.navercorp.fixturemonkey.planner.AssemblyPlanner;
@@ -62,6 +63,8 @@ import com.navercorp.objectfarm.api.type.Types;
 
 @API(since = "0.4.0", status = Status.MAINTAINED)
 public final class ArbitraryResolver {
+	private static final List<ScopeRankResolver> RANK_RESOLVERS =
+		Collections.singletonList(ScopeRankResolver.PRIORITY);
 
 	private final MonkeyContext monkeyContext;
 	private final AssemblyPlanner assemblyPlanner;
@@ -106,7 +109,7 @@ public final class ArbitraryResolver {
 	) {
 		long prepStart = System.nanoTime();
 		applyValidOnlyOption(rootProperty, activeContext, options);
-		ScopeSet scopeSet = new ScopeSet(activeContext.toRootScope(), definedScopesOf(rootProperty));
+		ScopeSet scopeSet = new ScopeSet(activeContext.toRootScope(), definedScopesOf(rootProperty), RANK_RESOLVERS);
 		long prepNanos = System.nanoTime() - prepStart;
 
 		return assemble(rootProperty, activeContext, options, scopeSet, prepNanos);
