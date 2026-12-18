@@ -37,7 +37,8 @@ public enum SeedPurpose {
 	SIZE("SIZE"),
 	IMPLEMENTATION("IMPLEMENTATION"),
 	VALUE("VALUE"),
-	TIED_SCOPE("TIED_SCOPE");
+	TIED_SCOPE("TIED_SCOPE"),
+	NAMED_SCOPE("NAMED_SCOPE");
 
 	private static final long LAZY_KEY = "lazy".hashCode();
 	private static final long INTROSPECTION_KEY = "introspection".hashCode();

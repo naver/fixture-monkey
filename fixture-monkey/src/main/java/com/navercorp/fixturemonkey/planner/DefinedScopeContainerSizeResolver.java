@@ -27,6 +27,7 @@ import org.jspecify.annotations.Nullable;
 import com.navercorp.fixturemonkey.customizer.DirectivePrecedence;
 import com.navercorp.fixturemonkey.customizer.ScopeChain;
 import com.navercorp.fixturemonkey.customizer.ScopeSelector;
+import com.navercorp.fixturemonkey.customizer.ScopeSet;
 import com.navercorp.fixturemonkey.customizer.TiedScopeResolver;
 import com.navercorp.fixturemonkey.property.JvmNodePropertyFactory;
 import com.navercorp.objectfarm.api.expression.PathExpression;
@@ -49,6 +50,7 @@ final class DefinedScopeContainerSizeResolver implements AncestorAwareResolver<C
 
 	DefinedScopeContainerSizeResolver(
 		List<Map.Entry<AnalyzedScope, Map<PathExpression, ContainerSizeResolver>>> resolversLowestPrecedenceFirst,
+		ScopeSet scopeSet,
 		TiedScopeResolver tiedScopeResolver
 	) {
 		this.tiedScopeResolver = tiedScopeResolver;
@@ -57,12 +59,13 @@ final class DefinedScopeContainerSizeResolver implements AncestorAwareResolver<C
 		for (Map.Entry<AnalyzedScope, Map<PathExpression, ContainerSizeResolver>> entry
 			: resolversLowestPrecedenceFirst) {
 			AnalyzedScope scope = entry.getKey();
+			int selectionOrder = scopeSet.getSelectionOrder(scope.getScope());
 			for (Map.Entry<PathExpression, ContainerSizeResolver> size : entry.getValue().entrySet()) {
 				PathExpression path = size.getKey();
 				int sequence = sequenceBase + 1 + scope.getContainerSizeSequence(path);
 				scopedSizes.add(new ScopedSize(
 					scope.getSelector(),
-					DirectivePrecedence.definedScope(scope.getPriority(), sequence),
+					DirectivePrecedence.definedScope(selectionOrder, scope.getPriority(), sequence),
 					path,
 					size.getValue()
 				));

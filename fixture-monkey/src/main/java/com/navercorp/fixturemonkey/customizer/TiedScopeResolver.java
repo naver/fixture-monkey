@@ -63,8 +63,8 @@ public final class TiedScopeResolver {
 	}
 
 	/**
-	 * Returns the resolver of the ties among {@code definedScopes}: scopes of the same priority are tied wherever
-	 * they select the same node.
+	 * Returns the resolver of the ties among {@code definedScopes}: scopes without a name of the same priority are
+	 * tied wherever they select the same node.
 	 *
 	 * @param definedScopes the defined scopes of a sample
 	 * @param sampleScope   the seed scope of the sample
@@ -73,7 +73,11 @@ public final class TiedScopeResolver {
 	public static TiedScopeResolver of(List<Scope> definedScopes, SeedScope sampleScope) {
 		Map<Integer, List<ScopeSelector>> selectorsByPriority = new LinkedHashMap<>();
 		for (Scope scope : definedScopes) {
-			selectorsByPriority.computeIfAbsent(scope.getPriority(), it -> new ArrayList<>()).add(scope.getSelector());
+			if (scope.getName() == null) {
+				selectorsByPriority
+					.computeIfAbsent(scope.getPriority(), it -> new ArrayList<>())
+					.add(scope.getSelector());
+			}
 		}
 		Map<ScopeSelector, TiedGroup> groupBySelector = new IdentityHashMap<>();
 		for (Map.Entry<Integer, List<ScopeSelector>> samePriority : selectorsByPriority.entrySet()) {

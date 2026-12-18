@@ -30,6 +30,7 @@ import org.jspecify.annotations.Nullable;
 
 import com.navercorp.fixturemonkey.api.generator.ArbitraryContainerInfo;
 import com.navercorp.fixturemonkey.api.option.FixtureMonkeyOptions;
+import com.navercorp.fixturemonkey.customizer.ScopeSet;
 import com.navercorp.fixturemonkey.customizer.TiedScopeResolver;
 import com.navercorp.fixturemonkey.planner.AnalysisResult;
 import com.navercorp.fixturemonkey.seed.MonkeySeedScopeSource;
@@ -68,6 +69,7 @@ final class PathResolverContextFactory {
 	public PathResolverContext build(
 		AnalysisResult analysisResult,
 		List<Map.Entry<AnalyzedScope, Map<PathExpression, ArbitraryContainerInfo>>> definedScopeContainerSizes,
+		ScopeSet scopeSet,
 		ResolutionListener resolutionListener,
 		boolean isFixed,
 		@Nullable FixtureMonkeyOptions options,
@@ -92,7 +94,7 @@ final class PathResolverContextFactory {
 			builder.addGenericTypeResolver(resolver);
 		}
 
-		addDefinedScopeContainerSizeResolver(builder, definedScopeContainerSizes, tiedScopeResolver);
+		addDefinedScopeContainerSizeResolver(builder, definedScopeContainerSizes, scopeSet, tiedScopeResolver);
 
 		if (isFixed) {
 			builder.defaultContainerSizeResolver(
@@ -131,6 +133,7 @@ final class PathResolverContextFactory {
 	private void addDefinedScopeContainerSizeResolver(
 		PathResolverContext.Builder builder,
 		List<Map.Entry<AnalyzedScope, Map<PathExpression, ArbitraryContainerInfo>>> definedScopeContainerSizes,
+		ScopeSet scopeSet,
 		TiedScopeResolver tiedScopeResolver
 	) {
 		if (definedScopeContainerSizes.isEmpty()) {
@@ -145,7 +148,7 @@ final class PathResolverContextFactory {
 			resolversByScope.add(new AbstractMap.SimpleImmutableEntry<>(entry.getKey(), resolversByField));
 		}
 		builder.ancestorAwareContainerSizeResolver(
-			new DefinedScopeContainerSizeResolver(resolversByScope, tiedScopeResolver)
+			new DefinedScopeContainerSizeResolver(resolversByScope, scopeSet, tiedScopeResolver)
 		);
 	}
 }

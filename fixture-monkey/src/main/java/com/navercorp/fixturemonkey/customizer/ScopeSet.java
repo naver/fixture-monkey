@@ -47,11 +47,13 @@ public final class ScopeSet {
 	private final Scope rootScope;
 
 	/**
-	 * The defined scopes that apply, the one with the lowest precedence first: a higher priority number first, and
-	 * the earlier declared one first at the same priority.
+	 * The defined scopes that apply, the one with the lowest precedence first: the ones not selected by name first,
+	 * then the selected ones in the order they were selected; among the ones not selected, a higher priority number
+	 * first, and the earlier declared one first at the same priority.
 	 */
 	private final List<Scope> definedScopes;
 	private final Set<Integer> tiedPriorities;
+	private final Map<String, Integer> selectionOrderByName;
 	private final Map<Class<?>, InstantiatorProcessResult> globalInstantiators;
 	private final Map<Class<?>, DirectivePrecedence> globalInstantiatorPrecedenceByType;
 	private final List<Scope> scopesDeclaringAtNodes;
@@ -59,10 +61,35 @@ public final class ScopeSet {
 	private final Map<Scope, Map<Class<?>, Map<Class<?>, InstantiatorProcessResult>>> scopedInstantiatorsByScope =
 		new IdentityHashMap<>();
 
+	/**
+	 * Creates the scopes that apply to one sample of a builder that selected no name.
+	 *
+	 * @param rootScope     what the sampled builder declared
+	 * @param definedScopes the defined scopes that apply, in declared order
+	 */
 	public ScopeSet(Scope rootScope, List<Scope> definedScopes) {
+		this(rootScope, definedScopes, Collections.emptyList());
+	}
+
+	/**
+	 * Creates the scopes that apply to one sample.
+	 *
+	 * @param rootScope     what the sampled builder declared
+	 * @param definedScopes the defined scopes that apply, in declared order
+	 * @param selectedNames the names the sampled builder selected, the one selected last at the end
+	 */
+	public ScopeSet(Scope rootScope, List<Scope> definedScopes, List<String> selectedNames) {
 		this.rootScope = rootScope;
+		Map<String, Integer> selectionOrders = new HashMap<>();
+		for (String selectedName : selectedNames) {
+			selectionOrders.put(selectedName, selectionOrders.size() + 1);
+		}
+		this.selectionOrderByName = selectionOrders;
 		List<Scope> lowestPrecedenceFirst = new ArrayList<>(definedScopes);
-		lowestPrecedenceFirst.sort(Comparator.comparingInt(Scope::getPriority).reversed());
+		lowestPrecedenceFirst.sort(
+			Comparator.comparingInt((Scope scope) -> getSelectionOrder(scope))
+				.thenComparing(Comparator.comparingInt(Scope::getPriority).reversed())
+		);
 		this.definedScopes = lowestPrecedenceFirst;
 		this.tiedPriorities = tiedPriorities(definedScopes);
 
@@ -70,8 +97,11 @@ public final class ScopeSet {
 		Map<Class<?>, DirectivePrecedence> globalPrecedenceByType = new HashMap<>();
 		List<Scope> declaringAtNodes = new ArrayList<>();
 		for (Scope scope : lowestPrecedenceFirst) {
-			DirectivePrecedence precedence =
-				DirectivePrecedence.definedScope(scope.getPriority(), precedenceByScope.size());
+			DirectivePrecedence precedence = DirectivePrecedence.definedScope(
+				getSelectionOrder(scope),
+				scope.getPriority(),
+				precedenceByScope.size()
+			);
 			precedenceByScope.put(scope, precedence);
 			boolean declaresAtNodes = false;
 			for (Map.Entry<Class<?>, InstantiatorProcessResult> declared : scope.getInstantiators().entrySet()) {
@@ -105,6 +135,18 @@ public final class ScopeSet {
 	 */
 	public List<Scope> getDefinedScopes() {
 		return definedScopes;
+	}
+
+	/**
+	 * Returns the position of {@code scope} among the scopes the sampled builder selected by name, from 1 for the one
+	 * selected first, or 0 when it is not selected.
+	 *
+	 * @param scope a defined scope of this set
+	 * @return the selection order
+	 */
+	public int getSelectionOrder(Scope scope) {
+		String name = scope.getName();
+		return name != null ? selectionOrderByName.getOrDefault(name, 0) : 0;
 	}
 
 	/**
@@ -181,14 +223,15 @@ public final class ScopeSet {
 	}
 
 	private boolean declaresForEveryNode(Scope scope, Class<?> type) {
-		return scope.getSelector().selectsEveryNodeOf(type) && !tiedPriorities.contains(scope.getPriority());
+		return scope.getSelector().selectsEveryNodeOf(type)
+			&& (scope.getName() != null || !tiedPriorities.contains(scope.getPriority()));
 	}
 
 	private static Set<Integer> tiedPriorities(List<Scope> definedScopes) {
 		Set<Integer> priorities = new HashSet<>();
 		Set<Integer> tied = new HashSet<>();
 		for (Scope scope : definedScopes) {
-			if (!priorities.add(scope.getPriority())) {
+			if (scope.getName() == null && !priorities.add(scope.getPriority())) {
 				tied.add(scope.getPriority());
 			}
 		}

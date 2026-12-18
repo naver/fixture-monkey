@@ -56,6 +56,7 @@ import com.navercorp.fixturemonkey.planner.AssemblyPlan;
 import com.navercorp.fixturemonkey.planner.AssemblyPlanner;
 import com.navercorp.fixturemonkey.tracing.AssemblyTracer;
 import com.navercorp.fixturemonkey.tracing.TraceContext;
+import com.navercorp.objectfarm.api.node.SeedScope;
 import com.navercorp.objectfarm.api.type.JvmType;
 import com.navercorp.objectfarm.api.type.ReflectiveJvmType;
 import com.navercorp.objectfarm.api.type.Types;
@@ -68,6 +69,7 @@ public final class ArbitraryResolver {
 	private final AssemblyTracer tracer;
 	private final Map<Class<?>, Set<Property>> inferredPropertiesCache;
 	private final Supplier<List<Scope>> registeredScopes;
+	private final Map<String, Integer> weightsByName;
 	private final Map<JvmType, List<Scope>> definedScopesByRootType;
 
 	public ArbitraryResolver(
@@ -76,6 +78,7 @@ public final class ArbitraryResolver {
 		AssemblyTracer tracer,
 		@Nullable Map<Class<?>, Set<Property>> inferredPropertiesCache,
 		Supplier<List<Scope>> registeredScopes,
+		Map<String, Integer> weightsByName,
 		Map<JvmType, List<Scope>> definedScopesByRootType
 	) {
 		this.monkeyContext = monkeyContext;
@@ -84,6 +87,7 @@ public final class ArbitraryResolver {
 		this.inferredPropertiesCache =
 			inferredPropertiesCache != null ? inferredPropertiesCache : new ConcurrentHashMap<>();
 		this.registeredScopes = registeredScopes;
+		this.weightsByName = weightsByName;
 		this.definedScopesByRootType = definedScopesByRootType;
 	}
 
@@ -106,10 +110,18 @@ public final class ArbitraryResolver {
 	) {
 		long prepStart = System.nanoTime();
 		applyValidOnlyOption(rootProperty, activeContext, options);
-		ScopeSet scopeSet = new ScopeSet(activeContext.toRootScope(), definedScopesOf(rootProperty));
+		SeedScope sampleScope = activeContext.nextSampleScope();
+		List<String> selectedNames = activeContext.getSelectedNames();
+		List<Scope> definedScopes = assemblyPlanner.resolveDefinedScopes(
+			definedScopesOf(rootProperty),
+			selectedNames,
+			weightsByName,
+			sampleScope
+		);
+		ScopeSet scopeSet = new ScopeSet(activeContext.toRootScope(), definedScopes, selectedNames);
 		long prepNanos = System.nanoTime() - prepStart;
 
-		return assemble(rootProperty, activeContext, options, scopeSet, prepNanos);
+		return assemble(rootProperty, activeContext, options, scopeSet, sampleScope, prepNanos);
 	}
 
 	private void applyValidOnlyOption(
@@ -131,6 +143,21 @@ public final class ArbitraryResolver {
 			.findFirst()
 			.map(TreeMatcherOperator::getOperator)
 			.ifPresent(it -> activeContext.setOptionValidOnly(it.isValidOnly()));
+	}
+
+	/**
+	 * Checks that every name a builder selected is registered by {@code registerByName}.
+	 *
+	 * @param selectedNames the names the builder selected
+	 * @throws IllegalArgumentException when a name is not registered
+	 */
+	@API(since = "1.2.6", status = Status.EXPERIMENTAL)
+	public void requireRegisteredNames(List<String> selectedNames) {
+		for (String selectedName : selectedNames) {
+			if (!weightsByName.containsKey(selectedName)) {
+				throw new IllegalArgumentException("Given name is not registered. name: " + selectedName);
+			}
+		}
 	}
 
 	/**
@@ -164,6 +191,7 @@ public final class ArbitraryResolver {
 		ArbitraryBuilderContext activeContext,
 		FixtureMonkeyOptions options,
 		ScopeSet scopeSet,
+		SeedScope sampleScope,
 		long prepNanos
 	) {
 		JvmType rootJvmType = rootProperty.getJvmType();
@@ -176,7 +204,7 @@ public final class ArbitraryResolver {
 			activeContext.isFixed(),
 			options,
 			traceContext,
-			activeContext.nextSampleScope()
+			sampleScope
 		);
 
 		traceContext.setRootType(rootJvmType.getRawType().getName());
