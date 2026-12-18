@@ -19,7 +19,6 @@
 package com.navercorp.objectfarm.api.node;
 
 import java.util.Random;
-import java.util.function.Supplier;
 
 import org.jspecify.annotations.Nullable;
 
@@ -31,18 +30,17 @@ import com.navercorp.objectfarm.api.expression.Segment;
  *
  * <p>{@link #nested(long)} and {@link #at(PathExpression)} nest scopes by a key or by the segments of a node's path,
  * so what is drawn from a node's scope depends only on where the node sits, not on how many values were drawn before
- * it. {@link #runIn(SeedScope, Supplier)} makes a scope's random the current one while an action draws values.</p>
+ * it. {@link #activate()} makes a scope's random the current one until the activation is closed.</p>
  *
  * <p>This class is thread-safe and can be safely passed to cached objects.</p>
  *
  * <pre>{@code
- * SeedState state = new SeedState(12345L);
- * SeedScope sampleScope = state.nextScope();
+ * SeedScope sampleScope = new SeedScope(12345L, 0L);
  * SeedScope nodeScope = sampleScope.at(PathExpression.of("$.orders[0].name"));
- * String name = SeedScope.runIn(nodeScope, () -> generateName(SeedScope.currentRandom()));
+ * try (SeedScope.Activation ignored = nodeScope.activate()) {
+ *     String name = generateName(SeedScope.currentRandom());
+ * }
  * }</pre>
- *
- * @see SeedState
  */
 public final class SeedScope {
 	/**
@@ -132,26 +130,17 @@ public final class SeedScope {
 	}
 
 	/**
-	 * Runs {@code action} with the random of {@code scope} as the current random, so values drawn while it runs
-	 * come from the scope. The random is created once for the run, and the previous one is restored afterwards.
+	 * Makes the random of this scope the current random on this thread until the returned activation is closed, so
+	 * values drawn meanwhile come from this scope. The random is created once for the activation, and closing the
+	 * activation restores the random that was current before. Use try-with-resources to guarantee the restore.
 	 *
-	 * @param scope  the scope to draw from
-	 * @param action the action drawing values
-	 * @param <T>    the result type
-	 * @return the action's result
+	 * @return the activation to close when the values of this scope are drawn
 	 */
-	public static <T> T runIn(SeedScope scope, Supplier<T> action) {
+	public Activation activate() {
 		Random outer = CURRENT_RANDOM.get();
-		CURRENT_RANDOM.set(new Random(scope.seedFor(0)));
-		try {
-			return action.get();
-		} finally {
-			if (outer != null) {
-				CURRENT_RANDOM.set(outer);
-			} else {
-				CURRENT_RANDOM.remove();
-			}
-		}
+		Random random = new Random(seedFor(0));
+		CURRENT_RANDOM.set(random);
+		return new Activation(random, outer);
 	}
 
 	/**
@@ -211,5 +200,36 @@ public final class SeedScope {
 	@Override
 	public String toString() {
 		return "SeedScope{baseSeed=" + baseSeed + ", sequence=" + sequence + "}";
+	}
+
+	/**
+	 * A seed scope made current on a thread by {@link #activate()}. Closing it restores the random that was current
+	 * before, when its random is still the current one. Safe to close multiple times.
+	 */
+	public static final class Activation implements AutoCloseable {
+		private final Random random;
+		private final @Nullable Random outer;
+		private boolean closed;
+
+		private Activation(Random random, @Nullable Random outer) {
+			this.random = random;
+			this.outer = outer;
+		}
+
+		@Override
+		public void close() {
+			if (closed) {
+				return;
+			}
+			closed = true;
+			if (CURRENT_RANDOM.get() != random) {
+				return;
+			}
+			if (outer != null) {
+				CURRENT_RANDOM.set(outer);
+			} else {
+				CURRENT_RANDOM.remove();
+			}
+		}
 	}
 }

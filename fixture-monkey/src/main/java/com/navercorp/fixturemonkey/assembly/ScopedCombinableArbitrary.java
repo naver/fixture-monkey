@@ -45,12 +45,16 @@ final class ScopedCombinableArbitrary<T> implements CombinableArbitrary<T> {
 
 	@Override
 	public T combined() {
-		return SeedScope.runIn(assemblyTree.nextValueScope(path), delegate::combined);
+		try (SeedScope.Activation ignored = assemblyTree.nextValueScope(path).activate()) {
+			return delegate.combined();
+		}
 	}
 
 	@Override
 	public Object rawValue() {
-		return SeedScope.runIn(assemblyTree.nextValueScope(path), delegate::rawValue);
+		try (SeedScope.Activation ignored = assemblyTree.nextValueScope(path).activate()) {
+			return delegate.rawValue();
+		}
 	}
 
 	@Override
