@@ -57,7 +57,6 @@ class ValueProjectionUnitTest {
 	);
 
 	private static final JavaNodeContext CONTEXT = JavaNodeContext.builder()
-		.seed(-1L)
 		.nodePromoters(Collections.singletonList(new JavaDefaultNodePromoter(PROMOTERS)))
 		.containerSizeResolver(FIXED_SIZE_RESOLVER)
 		.build();

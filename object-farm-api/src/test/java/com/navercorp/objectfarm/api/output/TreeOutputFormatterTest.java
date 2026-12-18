@@ -47,7 +47,6 @@ class TreeOutputFormatterTest {
 	);
 
 	private static final JavaNodeContext CONTEXT = JavaNodeContext.builder()
-		.seed(12345L)
 		.nodePromoters(Arrays.asList(PROMOTER))
 		.containerSizeResolver(new RandomContainerSizeResolver())
 		.build();

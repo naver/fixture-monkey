@@ -51,7 +51,6 @@ import com.navercorp.objectfarm.api.type.ReflectiveJvmType;
  * Use the {@link Builder} to create instances with properly configured components:
  * <pre>{@code
  * JavaNodeContext context = JavaNodeContext.builder()
- *     .seed(12345L)
  *     .nodePromoters(promoterList)
  *     .containerSizeResolver(sizeResolver)
  *     .genericResolver(genericResolver)        // optional
@@ -69,7 +68,6 @@ import com.navercorp.objectfarm.api.type.ReflectiveJvmType;
  */
 public final class JavaNodeContext implements JvmNodeContext {
 
-	private final SeedState seedState;
 	private final List<JvmNodePromoter> nodePromoters;
 	private final List<JvmNodeCandidateGenerator> candidateNodeGenerators;
 	private final List<JvmContainerNodeGenerator> containerNodeGenerators;
@@ -91,7 +89,6 @@ public final class JavaNodeContext implements JvmNodeContext {
 	 * Private constructor to enforce use of {@link Builder}.
 	 */
 	private JavaNodeContext(
-		SeedState seedState,
 		List<JvmNodePromoter> nodePromoters,
 		List<JvmNodeCandidateGenerator> candidateNodeGenerators,
 		List<JvmContainerNodeGenerator> containerNodeGenerators,
@@ -101,7 +98,6 @@ public final class JavaNodeContext implements JvmNodeContext {
 		int maxRecursionDepth,
 		LeafTypeResolver leafTypeResolver
 	) {
-		this.seedState = seedState;
 		this.nodePromoters = nodePromoters;
 		this.candidateNodeGenerators = candidateNodeGenerators;
 		this.containerNodeGenerators = containerNodeGenerators;
@@ -110,11 +106,6 @@ public final class JavaNodeContext implements JvmNodeContext {
 		this.genericTypeResolver = genericTypeResolver;
 		this.maxRecursionDepth = maxRecursionDepth;
 		this.leafTypeResolver = leafTypeResolver;
-	}
-
-	@Override
-	public SeedState getSeedState() {
-		return this.seedState;
 	}
 
 	@Override
@@ -179,7 +170,6 @@ public final class JavaNodeContext implements JvmNodeContext {
 		newGenerators.add(generator);
 		newGenerators.addAll(this.candidateNodeGenerators);
 		return new JavaNodeContext(
-			this.seedState,
 			this.nodePromoters,
 			Collections.unmodifiableList(newGenerators),
 			this.containerNodeGenerators,
@@ -208,8 +198,7 @@ public final class JavaNodeContext implements JvmNodeContext {
 	 * Example usage:
 	 * <pre>{@code
 	 * JavaNodeContext context = JavaNodeContext.builder()
-	 *     .seed(12345L)
-	 *     .nodePromoters(Arrays.asList(promoter1, promoter2))
+		 *     .nodePromoters(Arrays.asList(promoter1, promoter2))
 	 *     .containerSizeResolver(new RandomContainerSizeResolver())
 	 *     .interfaceResolver(customResolver)  // optional
 	 *     .build();
@@ -219,7 +208,6 @@ public final class JavaNodeContext implements JvmNodeContext {
 
 		static final int DEFAULT_MAX_DEPTH = 10;
 
-		private SeedState seedState = new SeedState(0L);
 		private List<JvmNodePromoter> nodePromoters = Collections.emptyList();
 		private ContainerSizeResolver containerSizeResolver;
 
@@ -237,28 +225,6 @@ public final class JavaNodeContext implements JvmNodeContext {
 		private final List<LeafTypeResolver> leafTypeResolvers = new ArrayList<>();
 		@Nullable
 		private Predicate<JvmType> leafTypeExclusion = null;
-
-		/**
-		 * Sets the seed state for random generation.
-		 *
-		 * @param seedState the seed state
-		 * @return this builder
-		 */
-		public Builder seedState(SeedState seedState) {
-			this.seedState = seedState;
-			return this;
-		}
-
-		/**
-		 * Sets the seed for random generation.
-		 *
-		 * @param seed the seed value
-		 * @return this builder
-		 */
-		public Builder seed(long seed) {
-			this.seedState = new SeedState(seed);
-			return this;
-		}
 
 		/**
 		 * Sets the node promoters.
@@ -482,7 +448,6 @@ public final class JavaNodeContext implements JvmNodeContext {
 			};
 
 			return new JavaNodeContext(
-				seedState,
 				nodePromoters,
 				Collections.unmodifiableList(generators),
 				Collections.unmodifiableList(containerGenerators),

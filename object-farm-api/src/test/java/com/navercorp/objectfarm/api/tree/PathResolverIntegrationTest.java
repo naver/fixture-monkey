@@ -45,7 +45,6 @@ class PathResolverIntegrationTest {
 	);
 
 	private static final JavaNodeContext CONTEXT = JavaNodeContext.builder()
-		.seed(-1L)
 		.nodePromoters(PROMOTERS)
 		.containerSizeResolver(DEFAULT_SIZE_RESOLVER)
 		.build();

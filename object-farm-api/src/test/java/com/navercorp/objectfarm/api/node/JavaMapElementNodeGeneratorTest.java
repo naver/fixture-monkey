@@ -35,7 +35,6 @@ import com.navercorp.objectfarm.api.type.ReflectiveJvmType;
 class JavaMapElementNodeGeneratorTest {
 
 	private static final JavaNodeContext CONTEXT = JavaNodeContext.builder()
-		.seed(-1L)
 		.containerSizeResolver(new FixedContainerSizeResolver(1))
 		.build();
 
