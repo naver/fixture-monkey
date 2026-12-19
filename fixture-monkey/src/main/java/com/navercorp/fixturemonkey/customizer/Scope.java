@@ -23,6 +23,7 @@ import java.util.Map;
 
 import org.apiguardian.api.API;
 import org.apiguardian.api.API.Status;
+import org.jspecify.annotations.Nullable;
 
 import com.navercorp.fixturemonkey.api.instantiator.InstantiatorProcessResult;
 
@@ -37,6 +38,14 @@ import com.navercorp.fixturemonkey.api.instantiator.InstantiatorProcessResult;
  * takes precedence wherever its node sits, then the one with the outer node (the inner node for a container size).
  * Of the scopes of the same priority selecting the same node, one is picked for that node from the sample's seed,
  * and only the picked one applies there.
+ * <p>
+ * {@code registerByName(...)} declares a named scope. Named scopes with the same selector are alternatives: a sample
+ * applies only the ones the sampled builder selected by name, or when it selected none, the ones with the lowest
+ * priority number, which are picked among like any other scopes of the same priority, each with a chance of its
+ * weight. A selected scope outranks every defined scope not selected, whatever their priorities and wherever their
+ * nodes sit, so it is never picked among them, and among selected scopes the one selected later wins. The name is all
+ * a scope keeps of this: the weight given at registration and the selection each sample makes are looked up by the
+ * name; a scope without a name weighs {@code NamedMatcher.DEFAULT_WEIGHT}.
  *
  * @see TiedScopeResolver
  */
@@ -57,6 +66,7 @@ public final class Scope {
 	private final int priority;
 	private final List<PathDirective> directives;
 	private final Map<Class<?>, InstantiatorProcessResult> instantiators;
+	private final @Nullable String name;
 
 	/**
 	 * Returns the root scope of what the sampled builder itself declared.
@@ -75,10 +85,21 @@ public final class Scope {
 		List<PathDirective> directives,
 		Map<Class<?>, InstantiatorProcessResult> instantiators
 	) {
+		this(selector, priority, directives, instantiators, null);
+	}
+
+	public Scope(
+		ScopeSelector selector,
+		int priority,
+		List<PathDirective> directives,
+		Map<Class<?>, InstantiatorProcessResult> instantiators,
+		@Nullable String name
+	) {
 		this.selector = selector;
 		this.priority = priority;
 		this.directives = directives;
 		this.instantiators = instantiators;
+		this.name = name;
 	}
 
 	/**
@@ -101,5 +122,12 @@ public final class Scope {
 
 	public Map<Class<?>, InstantiatorProcessResult> getInstantiators() {
 		return instantiators;
+	}
+
+	/**
+	 * The name this scope is registered with, or null when it is registered without one.
+	 */
+	public @Nullable String getName() {
+		return name;
 	}
 }

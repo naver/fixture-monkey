@@ -38,6 +38,7 @@ import com.navercorp.fixturemonkey.api.option.FixtureMonkeyOptions;
 import com.navercorp.fixturemonkey.api.property.Property;
 import com.navercorp.fixturemonkey.api.type.Types;
 import com.navercorp.fixturemonkey.customizer.PathDirective;
+import com.navercorp.fixturemonkey.customizer.Scope;
 import com.navercorp.fixturemonkey.customizer.ScopeChain;
 import com.navercorp.fixturemonkey.customizer.ScopeSet;
 import com.navercorp.fixturemonkey.customizer.SizeDirective;
@@ -122,6 +123,7 @@ public final class AssemblyPlanner implements LeafTypeRegistry {
 
 	private final ContainerSizeResolverFactory containerSizeResolverFactory;
 	private final ContainerValuePruner containerValuePruner;
+	private final NamedScopeResolver namedScopeResolver;
 	private final PathResolverContextFactory pathResolverContextFactory;
 
 	/**
@@ -174,6 +176,7 @@ public final class AssemblyPlanner implements LeafTypeRegistry {
 			candidateGeneratorWrapper
 		);
 		this.treeCache = new TreeContextCache(new JvmNodeCandidateTreeContext(), nodeContextFactory);
+		this.namedScopeResolver = new NamedScopeResolver();
 		this.pathResolverContextFactory = new PathResolverContextFactory(
 			containerSizeResolverFactory,
 			monkeySeedScopeSource
@@ -191,6 +194,24 @@ public final class AssemblyPlanner implements LeafTypeRegistry {
 		ResolutionListener resolutionListener = TraceContextResolutionListener.of(traceContext);
 
 		return buildAssemblyPlan(rootType, scopeSet, fixed, options, resolutionListener, sampleScope);
+	}
+
+	/**
+	 * Returns the defined scopes that apply to one sample: the ones without a name, and of the named ones with the
+	 * same selector, the ones the sampled builder selected, or when it selected none of them, the ones with the lowest
+	 * priority number, of which one is picked at each node they select by {@link TiedScopeResolver}.
+	 *
+	 * @param definedScopes the defined scopes that may apply to the sample, in declared order
+	 * @param selectedNames the names the sampled builder selected, the one selected last at the end
+	 * @return the defined scopes that apply, in declared order
+	 */
+	public List<Scope> resolveDefinedScopes(List<Scope> definedScopes, List<String> selectedNames) {
+		for (Scope scope : definedScopes) {
+			if (scope.getName() != null) {
+				return namedScopeResolver.resolve(definedScopes, selectedNames);
+			}
+		}
+		return definedScopes;
 	}
 
 	/**
@@ -248,13 +269,14 @@ public final class AssemblyPlanner implements LeafTypeRegistry {
 			ManipulatorAnalyzer.analyze(scopeSet.getDefinedScopes());
 		List<Map.Entry<AnalyzedScope, Map<PathExpression, ArbitraryContainerInfo>>> definedScopeContainerSizes =
 			pathResolverContextFactory.resolveContainerSizes(analyzedDefinedScopes);
-		TiedScopeResolver tiedScopeResolver = TiedScopeResolver.of(scopeSet.getDefinedScopes(), sampleScope);
+		TiedScopeResolver tiedScopeResolver = TiedScopeResolver.of(scopeSet, sampleScope);
 
 		Map<Class<?>, InstantiatorProcessResult> instantiators = scopeSet.getGlobalInstantiators();
 
 		PathResolverContext resolverContext = pathResolverContextFactory.build(
 			analysisResult,
 			definedScopeContainerSizes,
+			scopeSet,
 			resolutionListener,
 			fixed,
 			options,

@@ -102,8 +102,8 @@ public final class AssemblyPlan {
 	}
 
 	/**
-	 * Returns the resolver of the tied defined scopes of the sample, which picks one of the scopes of the same priority
-	 * selecting the same node.
+	 * Returns the resolver of the tied defined scopes of the sample, which picks one of the tied scopes selecting the
+	 * same node.
 	 *
 	 * @return the tied scope resolver of the sample
 	 */
