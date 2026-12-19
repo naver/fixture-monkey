@@ -36,16 +36,21 @@ A name identifies one builder. Registering the same name twice throws an `Illega
 
 ## When no name is selected
 
-Builders registered by name for the same type are alternatives. When a sample selects none of them, one of them is
-chosen for each sample and applies like a builder registered by `register`.
+Builders registered by name for the same type are alternatives. When a sample selects none of them, they apply like
+builders registered by `register`: wherever the type appears in the sample, one of them is chosen for that place.
 
 ```java
 List<Order> orders = fixtureMonkey.giveMe(Order.class, 10);
 // each order is either DELIVERED or CANCELLED
+
+Customer customer = fixtureMonkey.giveMeOne(Customer.class);
+// each Order inside the customer is chosen on its own, so DELIVERED and CANCELLED may appear together
 ```
 
 - Only the alternatives with the lowest priority number compete. A builder with a higher priority number is never
   chosen while one with a lower number exists.
+- A builder registered by `register` with the same priority for the same place competes with them too, with the
+  default weight.
 - Among them, each is chosen with a chance of its weight over the sum of their weights. The default weight is `1`, so
   they are equally likely unless you give weights.
 - The same seed chooses the same builders.
@@ -103,7 +108,8 @@ Where several builders reach the same property, they take precedence in this ord
 1. What the sampled builder declares itself, such as `set`, whether it is called before or after `selectName`.
 2. The selected builders, the one selected later first, whether its type sits inside or outside the others'.
 3. The registered builders that are not selected, by the rules of `register`: the lower priority number first, then
-   the builder of the outer type (the inner type for a container size), then the one registered later.
+   the builder of the outer type (the inner type for a container size). Builders of the same priority for the same
+   place compete as above, and only the chosen one applies there.
 
 The order applies to values, `null`, container sizes, customizers and `instantiate` alike.
 

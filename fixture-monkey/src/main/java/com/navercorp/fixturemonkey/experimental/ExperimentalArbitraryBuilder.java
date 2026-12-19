@@ -28,12 +28,12 @@ public interface ExperimentalArbitraryBuilder<T> extends ArbitraryBuilder<T> {
 	/**
 	 * Selects builders registered by {@code registerByName} to apply to the samples of this builder.
 	 * <p>
-	 * Builders registered by name for the same type are alternatives: a sample applies the selected ones, or one of
-	 * them when none is selected. A selected builder applies wherever its type appears in a sample, and has no effect
-	 * on a sample its type does not appear in. Where they meet, a selected builder takes precedence over every
-	 * registered builder that is not selected and over one selected before it, whether its type sits inside or outside
-	 * theirs, for values, sizes, customizers and instantiators alike. A value set to an object as a whole is used as it
-	 * is, so no instantiator applies to it. It yields to what this builder declares itself.
+	 * Builders registered by name for the same type are alternatives: a sample applies the selected ones, or when none
+	 * is selected, one of them picked at each node of their type. A selected builder applies wherever its type appears
+	 * in a sample, and has no effect on a sample its type does not appear in. Where they meet, a selected builder takes
+	 * precedence over every registered builder that is not selected and over one selected before it, whether its type
+	 * sits inside or outside theirs, for values, sizes, customizers and instantiators alike. A value set to an object
+	 * as a whole is used as it is, so no instantiator applies to it. It yields to what this builder declares itself.
 	 * <p>
 	 * A value this builder sets to the whole object, such as one set to {@code "$"} (null included), the one a
 	 * sampled {@code fixed()} keeps or the one {@code thenApply} produces, takes precedence over every selection, so

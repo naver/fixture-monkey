@@ -22,12 +22,7 @@ import static org.assertj.core.api.BDDAssertions.then;
 
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.Random;
-import java.util.stream.Collectors;
-import java.util.stream.LongStream;
 
 import org.junit.jupiter.api.Test;
 
@@ -35,24 +30,23 @@ import com.navercorp.fixturemonkey.api.matcher.AssignableTypeMatcher;
 import com.navercorp.fixturemonkey.customizer.Scope;
 import com.navercorp.fixturemonkey.customizer.ScopeSelector;
 import com.navercorp.fixturemonkey.customizer.ScopeSet;
-import com.navercorp.objectfarm.api.node.SeedScope;
 
 class NamedScopeResolverTest {
 	private static final ScopeSelector ORDER = ScopeSelector.of(new AssignableTypeMatcher(Order.class));
-	private static final SeedScope SAMPLE_SCOPE = new SeedScope(0, 0);
 
 	@Test
-	void sameSeedChoosesSameAlternatives() {
+	void alternativesWithLowestPriorityNumberAreKeptWhenNoneIsSelected() {
 		// given
-		List<Scope> scopes = Arrays.asList(named("delivered"), named("cancelled"));
+		NamedScopeResolver sut = new NamedScopeResolver();
 
 		// when
-		List<String> first = chosenNames(new NamedScopeResolver(), scopes, 7);
-		List<String> second = chosenNames(new NamedScopeResolver(), scopes, 7);
+		List<Scope> actual = sut.resolve(
+			Arrays.asList(named("delivered", 1), named("cancelled", 1), named("returned", 2)),
+			Collections.emptyList()
+		);
 
 		// then
-		then(first).contains("delivered", "cancelled");
-		then(second).isEqualTo(first);
+		then(actual).extracting(Scope::getName).containsExactly("delivered", "cancelled");
 	}
 
 	@Test
@@ -65,9 +59,7 @@ class NamedScopeResolverTest {
 		// when
 		List<Scope> actual = sut.resolve(
 			Arrays.asList(named("delivered"), named("cancelled"), named("returned")),
-			selectedNames,
-			Collections.emptyMap(),
-			SAMPLE_SCOPE
+			selectedNames
 		);
 
 		// then
@@ -87,9 +79,7 @@ class NamedScopeResolverTest {
 		// when
 		List<Scope> actual = sut.resolve(
 			Arrays.asList(registered, named("delivered")),
-			selectedNames,
-			Collections.emptyMap(),
-			SAMPLE_SCOPE
+			selectedNames
 		);
 
 		// then
@@ -97,23 +87,6 @@ class NamedScopeResolverTest {
 		then(actual.get(1).getPriority()).isEqualTo(Integer.MAX_VALUE);
 		then(scopeSet.getSelectionOrder(actual.get(1))).isEqualTo(1);
 		then(scopeSet.getSelectionOrder(actual.get(0))).isZero();
-	}
-
-	@Test
-	void alternativeIsPickedInProportionToItsWeight() {
-		// given
-		List<Scope> candidates = Arrays.asList(named("delivered"), named("cancelled"));
-		Map<String, Integer> weightsByName = new HashMap<>();
-		weightsByName.put("delivered", 1);
-		weightsByName.put("cancelled", 3);
-
-		// when
-		List<String> actual = LongStream.rangeClosed(-1, 4)
-			.mapToObj(point -> NamedScopeResolver.pickByWeight(candidates, weightsByName, randomOf(point)).getName())
-			.collect(Collectors.toList());
-
-		// then
-		then(actual).containsExactly("cancelled", "delivered", "cancelled", "cancelled", "cancelled", "delivered");
 	}
 
 	@Test
@@ -125,8 +98,8 @@ class NamedScopeResolverTest {
 		List<String> selectedNames = Collections.singletonList("cancelled");
 
 		// when
-		List<Scope> selected = sut.resolve(scopes, selectedNames, Collections.emptyMap(), SAMPLE_SCOPE);
-		List<Scope> chosen = sut.resolve(scopes, Collections.emptyList(), Collections.emptyMap(), SAMPLE_SCOPE);
+		List<Scope> selected = sut.resolve(scopes, selectedNames);
+		List<Scope> chosen = sut.resolve(scopes, Collections.emptyList());
 
 		// then
 		then(scopeSetOf(selected, selectedNames).getSelectionOrder(selected.get(0))).isPositive();
@@ -142,9 +115,7 @@ class NamedScopeResolverTest {
 		// when
 		List<Scope> actual = sut.resolve(
 			Arrays.asList(unnamed, named("delivered"), named("cancelled")),
-			Collections.singletonList("cancelled"),
-			Collections.emptyMap(),
-			SAMPLE_SCOPE
+			Collections.singletonList("cancelled")
 		);
 
 		// then
@@ -152,32 +123,20 @@ class NamedScopeResolverTest {
 	}
 
 	private static Scope named(String name) {
-		return new Scope(ORDER, Integer.MAX_VALUE, Collections.emptyList(), Collections.emptyMap(), name);
+		return named(name, Integer.MAX_VALUE);
+	}
+
+	private static Scope named(String name, int priority) {
+		return new Scope(ORDER, priority, Collections.emptyList(), Collections.emptyMap(), name);
 	}
 
 	private static ScopeSet scopeSetOf(List<Scope> definedScopes, List<String> selectedNames) {
-		return new ScopeSet(Scope.root(Collections.emptyList(), Collections.emptyMap()), definedScopes, selectedNames);
-	}
-
-	private static Random randomOf(long value) {
-		return new Random() {
-			@Override
-			public long nextLong() {
-				return value;
-			}
-		};
-	}
-
-	private static List<String> chosenNames(NamedScopeResolver resolver, List<Scope> scopes, long seed) {
-		return LongStream.range(0, 30)
-			.mapToObj(sample -> resolver.resolve(
-				scopes,
-				Collections.emptyList(),
-				Collections.emptyMap(),
-				new SeedScope(seed, sample)
-			))
-			.map(it -> it.get(0).getName())
-			.collect(Collectors.toList());
+		return new ScopeSet(
+			Scope.root(Collections.emptyList(), Collections.emptyMap()),
+			definedScopes,
+			selectedNames,
+			Collections.emptyMap()
+		);
 	}
 
 	static class Order {

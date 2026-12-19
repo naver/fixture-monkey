@@ -56,7 +56,6 @@ import com.navercorp.fixturemonkey.planner.AssemblyPlan;
 import com.navercorp.fixturemonkey.planner.AssemblyPlanner;
 import com.navercorp.fixturemonkey.tracing.AssemblyTracer;
 import com.navercorp.fixturemonkey.tracing.TraceContext;
-import com.navercorp.objectfarm.api.node.SeedScope;
 import com.navercorp.objectfarm.api.type.JvmType;
 import com.navercorp.objectfarm.api.type.ReflectiveJvmType;
 import com.navercorp.objectfarm.api.type.Types;
@@ -110,18 +109,16 @@ public final class ArbitraryResolver {
 	) {
 		long prepStart = System.nanoTime();
 		applyValidOnlyOption(rootProperty, activeContext, options);
-		SeedScope sampleScope = activeContext.nextSampleScope();
 		List<String> selectedNames = activeContext.getSelectedNames();
-		List<Scope> definedScopes = assemblyPlanner.resolveDefinedScopes(
-			definedScopesOf(rootProperty),
+		ScopeSet scopeSet = new ScopeSet(
+			activeContext.toRootScope(),
+			assemblyPlanner.resolveDefinedScopes(definedScopesOf(rootProperty), selectedNames),
 			selectedNames,
-			weightsByName,
-			sampleScope
+			weightsByName
 		);
-		ScopeSet scopeSet = new ScopeSet(activeContext.toRootScope(), definedScopes, selectedNames);
 		long prepNanos = System.nanoTime() - prepStart;
 
-		return assemble(rootProperty, activeContext, options, scopeSet, sampleScope, prepNanos);
+		return assemble(rootProperty, activeContext, options, scopeSet, prepNanos);
 	}
 
 	private void applyValidOnlyOption(
@@ -191,7 +188,6 @@ public final class ArbitraryResolver {
 		ArbitraryBuilderContext activeContext,
 		FixtureMonkeyOptions options,
 		ScopeSet scopeSet,
-		SeedScope sampleScope,
 		long prepNanos
 	) {
 		JvmType rootJvmType = rootProperty.getJvmType();
@@ -204,7 +200,7 @@ public final class ArbitraryResolver {
 			activeContext.isFixed(),
 			options,
 			traceContext,
-			sampleScope
+			activeContext.nextSampleScope()
 		);
 
 		traceContext.setRootType(rootJvmType.getRawType().getName());

@@ -26,8 +26,9 @@ import org.apiguardian.api.API.Status;
  * decided by: the one whose scope the sampled builder selected by name later wins, then the one whose scope has the
  * lower priority number, then the one whose scope node sits outer, then the one declared later. A scope not selected
  * ranks below every selected one. A container size is the exception: among sizes of the same selection and priority,
- * the one whose scope node sits inner wins. Of the scopes without a name of the same priority selecting the same node
- * only the one that wins the tie applies there.
+ * the one whose scope node sits inner wins. Of the scopes of the same selection and priority selecting the same node
+ * only the one that wins the tie applies there, so the declaration order decides only between directives of the same
+ * scope.
  * <p>
  * The root scope ranks above every selection, so it wins over every defined scope, selected or not, whatever their
  * priorities. Where a scope node sits differs from node to node, so its depth is given with each comparison.

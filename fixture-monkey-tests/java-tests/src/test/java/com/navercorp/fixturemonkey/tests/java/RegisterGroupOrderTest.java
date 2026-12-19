@@ -20,6 +20,10 @@ package com.navercorp.fixturemonkey.tests.java;
 
 import static org.assertj.core.api.BDDAssertions.then;
 
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
 import org.junit.jupiter.api.Test;
 
 import com.navercorp.fixturemonkey.ArbitraryBuilder;
@@ -52,10 +56,12 @@ class RegisterGroupOrderTest {
 			.build();
 
 		// when
-		String actual = sut.giveMeOne(String.class);
+		Set<String> actual = IntStream.range(0, 50)
+			.mapToObj(it -> sut.giveMeOne(String.class))
+			.collect(Collectors.toSet());
 
 		// then
-		then(actual).isEqualTo("defaultOrder");
+		then(actual).containsExactlyInAnyOrder("plain", "defaultOrder");
 	}
 
 	@Test

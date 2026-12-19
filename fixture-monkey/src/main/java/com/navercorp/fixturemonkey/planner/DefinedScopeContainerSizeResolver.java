@@ -37,8 +37,8 @@ import com.navercorp.objectfarm.api.tree.AncestorAwareResolver;
 
 /**
  * Sizes a container a defined scope reaches: the path from a node the scope selects down to the container matches
- * the path the size was declared at, and the size of the highest {@link DirectivePrecedence} wins. Of the scopes of
- * the same priority selecting the same node, only the one picked there sizes.
+ * the path the size was declared at, and the size of the highest {@link DirectivePrecedence} wins. Of the tied scopes
+ * selecting the same node, only the one picked there sizes.
  * <p>
  * It is looked up after every size the root scope declared, so a container is sized here only when the root scope
  * declared no size reaching it.

@@ -257,7 +257,7 @@ class RegisterByNameTest {
 	void registeredBuilderOfSameTypeAppliesAlongsideBuilderRegisteredByName() {
 		// given
 		FixtureMonkey sut = builder()
-			.register(Order.class, fm -> fm.giveMeBuilder(Order.class).size("tags", 2))
+			.register(Order.class, fm -> fm.giveMeBuilder(Order.class).size("tags", 2), 1)
 			.registerByName("delivered", Order.class, fm -> fm.giveMeBuilder(Order.class).set("status", DELIVERED))
 			.build();
 
@@ -436,18 +436,76 @@ class RegisterByNameTest {
 	}
 
 	@Test
-	void registeredBuilderDeclaredLaterWinsOverUnselectedBuilderRegisteredByName() {
+	void registeredBuilderTiesWithUnselectedBuilderRegisteredByNameOfSamePriority() {
 		// given
 		FixtureMonkey sut = builder()
-			.registerByName("delivered", Order.class, fm -> fm.giveMeBuilder(Order.class).set("status", DELIVERED))
-			.register(Order.class, fm -> fm.giveMeBuilder(Order.class).set("status", "REGISTERED"))
+			.registerByName(
+				"delivered",
+				Order.class,
+				fm -> fm.giveMeBuilder(Order.class).set("status", DELIVERED).set("memo", DELIVERED)
+			)
+			.register(
+				Order.class,
+				fm -> fm.giveMeBuilder(Order.class).set("status", "REGISTERED").set("memo", "REGISTERED")
+			)
 			.build();
 
 		// when
-		Set<String> actual = statusesOf(() -> sut.giveMeOne(Order.class));
+		Set<Map.Entry<String, String>> actual = IntStream.range(0, SAMPLE_COUNT)
+			.mapToObj(it -> sut.giveMeOne(Order.class))
+			.map(it -> new SimpleEntry<>(it.getStatus(), it.getMemo()))
+			.collect(Collectors.toSet());
 
 		// then
-		then(actual).containsExactly("REGISTERED");
+		then(actual).containsExactlyInAnyOrder(
+			new SimpleEntry<>(DELIVERED, DELIVERED),
+			new SimpleEntry<>("REGISTERED", "REGISTERED")
+		);
+	}
+
+	@Test
+	void weightOfBuilderRegisteredByNameCountsInTieWithRegisteredBuilder() {
+		// given
+		FixtureMonkey sut = builder()
+			.seed(777L)
+			.register(Order.class, fm -> fm.giveMeBuilder(Order.class).set("status", "REGISTERED"))
+			.registerByName(
+				"cancelled",
+				Order.class,
+				fm -> fm.giveMeBuilder(Order.class).set("status", CANCELLED),
+				Integer.MAX_VALUE,
+				9
+			)
+			.build();
+
+		// when
+		Map<String, Long> actual = IntStream.range(0, 200)
+			.mapToObj(it -> sut.giveMeOne(Order.class).getStatus())
+			.collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
+
+		// then
+		then(actual).containsOnlyKeys("REGISTERED", CANCELLED);
+		then(actual.get(CANCELLED)).isGreaterThan(actual.get("REGISTERED") * 3);
+	}
+
+	@Test
+	void selectedNameAppliesAlongsideRegisteredBuilderOfSamePriority() {
+		// given
+		FixtureMonkey sut = builder()
+			.register(Order.class, fm -> fm.giveMeBuilder(Order.class).size("tags", 2))
+			.registerByName("delivered", Order.class, fm -> fm.giveMeBuilder(Order.class).set("status", DELIVERED))
+			.build();
+
+		// when
+		List<Order> actual = IntStream.range(0, SAMPLE_COUNT)
+			.mapToObj(it -> sut.giveMeExperimentalBuilder(Order.class).selectName("delivered").sample())
+			.collect(Collectors.toList());
+
+		// then
+		then(actual).allSatisfy(it -> {
+			then(it.getStatus()).isEqualTo(DELIVERED);
+			then(it.getTags()).hasSize(2);
+		});
 	}
 
 	@Test
@@ -1084,22 +1142,21 @@ class RegisterByNameTest {
 	}
 
 	@Test
-	void sameAlternativeAppliesToEveryPropertyOfItsTypeInOneSample() {
+	void eachNodeOfTypeChoosesItsOwnAlternativeInOneSample() {
 		// given
 		FixtureMonkey sut = withOrderVariants().build();
 
 		// when
-		List<Set<String>> actual = IntStream.range(0, SAMPLE_COUNT)
-			.mapToObj(it -> sut.giveMeBuilder(Customer.class).size("orders", 6).sample())
-			.map(customer -> {
-				Set<String> statuses = customer.getOrders().stream().map(Order::getStatus).collect(Collectors.toSet());
-				statuses.add(customer.getOrder().getStatus());
-				return statuses;
-			})
-			.collect(Collectors.toList());
+		Set<String> actual = sut.giveMeBuilder(Customer.class)
+			.size("orders", 30)
+			.sample()
+			.getOrders()
+			.stream()
+			.map(Order::getStatus)
+			.collect(Collectors.toSet());
 
 		// then
-		then(actual).allSatisfy(statuses -> then(statuses).hasSize(1));
+		then(actual).containsExactlyInAnyOrder(DELIVERED, CANCELLED);
 	}
 
 	@Test

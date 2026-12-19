@@ -35,16 +35,17 @@ import com.navercorp.fixturemonkey.api.instantiator.InstantiatorProcessResult;
  * over every other scope. Any other scope is a defined scope, whose nodes the user defines: {@code register(...)}
  * declares one, the matcher it is registered with becomes the selector, and what its builder declared becomes the
  * directives and instantiators of the scope. Where defined scopes conflict, a scope with a lower priority number
- * takes precedence wherever its node sits, then the one with the outer node (the inner node for a container size),
- * and otherwise the later declared one. Of the scopes without a name of the same priority selecting the same node,
- * one is picked for that node from the sample's seed, and only the picked one applies there.
+ * takes precedence wherever its node sits, then the one with the outer node (the inner node for a container size).
+ * Of the scopes of the same priority selecting the same node, one is picked for that node from the sample's seed,
+ * and only the picked one applies there.
  * <p>
  * {@code registerByName(...)} declares a named scope. Named scopes with the same selector are alternatives: a sample
- * applies only the ones the sampled builder selected by name, or one of them when it selected none, chosen by weight
- * among the ones with the lowest priority number. A selected scope outranks every defined scope not selected,
- * whatever their priorities and wherever their nodes sit, and among selected scopes the one selected later wins. The
- * name is all a scope keeps of this: the weight given at registration and the selection each sample makes are looked
- * up by the name.
+ * applies only the ones the sampled builder selected by name, or when it selected none, the ones with the lowest
+ * priority number, which are picked among like any other scopes of the same priority, each with a chance of its
+ * weight. A selected scope outranks every defined scope not selected, whatever their priorities and wherever their
+ * nodes sit, so it is never picked among them, and among selected scopes the one selected later wins. The name is all
+ * a scope keeps of this: the weight given at registration and the selection each sample makes are looked up by the
+ * name; a scope without a name weighs {@code NamedMatcher.DEFAULT_WEIGHT}.
  *
  * @see TiedScopeResolver
  */

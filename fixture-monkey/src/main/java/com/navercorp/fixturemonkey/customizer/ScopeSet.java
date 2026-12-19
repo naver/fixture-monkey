@@ -33,6 +33,7 @@ import org.apiguardian.api.API.Status;
 import org.jspecify.annotations.Nullable;
 
 import com.navercorp.fixturemonkey.api.instantiator.InstantiatorProcessResult;
+import com.navercorp.fixturemonkey.api.matcher.NamedMatcher;
 
 /**
  * The scopes that apply to one sample: the root scope and the defined scopes, sorted by precedence. Each scope knows
@@ -54,6 +55,7 @@ public final class ScopeSet {
 	private final List<Scope> definedScopes;
 	private final Set<Integer> tiedPriorities;
 	private final Map<String, Integer> selectionOrderByName;
+	private final Map<String, Integer> weightsByName;
 	private final Map<Class<?>, InstantiatorProcessResult> globalInstantiators;
 	private final Map<Class<?>, DirectivePrecedence> globalInstantiatorPrecedenceByType;
 	private final List<Scope> scopesDeclaringAtNodes;
@@ -68,7 +70,7 @@ public final class ScopeSet {
 	 * @param definedScopes the defined scopes that apply, in declared order
 	 */
 	public ScopeSet(Scope rootScope, List<Scope> definedScopes) {
-		this(rootScope, definedScopes, Collections.emptyList());
+		this(rootScope, definedScopes, Collections.emptyList(), Collections.emptyMap());
 	}
 
 	/**
@@ -77,14 +79,21 @@ public final class ScopeSet {
 	 * @param rootScope     what the sampled builder declared
 	 * @param definedScopes the defined scopes that apply, in declared order
 	 * @param selectedNames the names the sampled builder selected, the one selected last at the end
+	 * @param weightsByName the weight each name is registered with
 	 */
-	public ScopeSet(Scope rootScope, List<Scope> definedScopes, List<String> selectedNames) {
+	public ScopeSet(
+		Scope rootScope,
+		List<Scope> definedScopes,
+		List<String> selectedNames,
+		Map<String, Integer> weightsByName
+	) {
 		this.rootScope = rootScope;
 		Map<String, Integer> selectionOrders = new HashMap<>();
 		for (String selectedName : selectedNames) {
 			selectionOrders.put(selectedName, selectionOrders.size() + 1);
 		}
 		this.selectionOrderByName = selectionOrders;
+		this.weightsByName = weightsByName;
 		List<Scope> lowestPrecedenceFirst = new ArrayList<>(definedScopes);
 		lowestPrecedenceFirst.sort(
 			Comparator.comparingInt((Scope scope) -> getSelectionOrder(scope))
@@ -149,6 +158,18 @@ public final class ScopeSet {
 		return name != null ? selectionOrderByName.getOrDefault(name, 0) : 0;
 	}
 
+	boolean isTied(Scope scope) {
+		return getSelectionOrder(scope) == 0 && tiedPriorities.contains(scope.getPriority());
+	}
+
+	int getWeight(Scope scope) {
+		String name = scope.getName();
+		if (name == null) {
+			return NamedMatcher.DEFAULT_WEIGHT;
+		}
+		return weightsByName.getOrDefault(name, NamedMatcher.DEFAULT_WEIGHT);
+	}
+
 	/**
 	 * Returns the instantiators that apply to every instance of their type: the root scope's, over the ones a defined
 	 * scope declared for every node of a type it selects. A defined scope tied with other scopes of its priority is
@@ -167,8 +188,8 @@ public final class ScopeSet {
 
 	/**
 	 * Returns the instantiators an instance of {@code type} builds with when a defined scope selecting a node on its
-	 * chain declared one for it and outranks the others by {@link DirectivePrecedence}; of the scopes of the same
-	 * priority selecting the same node, only the one picked there applies. A scope declaring one for every node of
+	 * chain declared one for it and outranks the others by {@link DirectivePrecedence}; of the tied scopes selecting
+	 * the same node, only the one picked there applies. A scope declaring one for every node of
 	 * {@code type} competes from the instance's own node. The same declaration always gives the same instance.
 	 *
 	 * @param type  the type of the instance
@@ -223,15 +244,14 @@ public final class ScopeSet {
 	}
 
 	private boolean declaresForEveryNode(Scope scope, Class<?> type) {
-		return scope.getSelector().selectsEveryNodeOf(type)
-			&& (scope.getName() != null || !tiedPriorities.contains(scope.getPriority()));
+		return scope.getSelector().selectsEveryNodeOf(type) && !isTied(scope);
 	}
 
-	private static Set<Integer> tiedPriorities(List<Scope> definedScopes) {
+	private Set<Integer> tiedPriorities(List<Scope> definedScopes) {
 		Set<Integer> priorities = new HashSet<>();
 		Set<Integer> tied = new HashSet<>();
 		for (Scope scope : definedScopes) {
-			if (scope.getName() == null && !priorities.add(scope.getPriority())) {
+			if (getSelectionOrder(scope) == 0 && !priorities.add(scope.getPriority())) {
 				tied.add(scope.getPriority());
 			}
 		}

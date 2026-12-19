@@ -34,12 +34,15 @@ import com.navercorp.fixturemonkey.seed.SeedPurpose;
 import com.navercorp.objectfarm.api.node.SeedScope;
 
 /**
- * Picks one of the defined scopes of the same priority that select the same node, so only the picked one applies
- * there. The pick is drawn from the seed scope of the node, so the same seed picks the same scope at the same node,
- * and nodes are picked for on their own.
+ * Picks one of the defined scopes of the same priority that select the same node, none of them selected by name, so
+ * only the picked one applies there. The pick is drawn from the seed scope of the node, each scope with a chance of
+ * its weight over the sum of the weights of the scopes it is picked among, so the same seed picks the same scope at
+ * the same node, and nodes are picked for on their own.
  * <p>
- * The scopes of the same priority that select a node are tied there; the one picked <em>wins the tie</em>, and a
- * scope tied with no other always does. See {@link ScopeChain} for how this decides where a scope applies.
+ * The scopes of the same priority not selected by name that select a node are tied there; the one picked <em>wins
+ * the tie</em>, and a scope tied with no other always does. A scope the sampled builder selected by name is never
+ * tied, since it outranks every scope not selected. See {@link ScopeChain} for how this decides where a scope
+ * applies.
  */
 @API(since = "1.2.6", status = Status.EXPERIMENTAL)
 public final class TiedScopeResolver {
@@ -63,32 +66,23 @@ public final class TiedScopeResolver {
 	}
 
 	/**
-	 * Returns the resolver of the ties among {@code definedScopes}: scopes without a name of the same priority are
-	 * tied wherever they select the same node.
+	 * Returns the resolver of the ties among the defined scopes of {@code scopeSet}: the scopes of the same priority
+	 * not selected by name are tied wherever they select the same node.
 	 *
-	 * @param definedScopes the defined scopes of a sample
-	 * @param sampleScope   the seed scope of the sample
+	 * @param scopeSet    the scopes of a sample
+	 * @param sampleScope the seed scope of the sample
 	 * @return the resolver
 	 */
-	public static TiedScopeResolver of(List<Scope> definedScopes, SeedScope sampleScope) {
-		Map<Integer, List<ScopeSelector>> selectorsByPriority = new LinkedHashMap<>();
-		for (Scope scope : definedScopes) {
-			if (scope.getName() == null) {
-				selectorsByPriority
-					.computeIfAbsent(scope.getPriority(), it -> new ArrayList<>())
-					.add(scope.getSelector());
-			}
-		}
+	public static TiedScopeResolver of(ScopeSet scopeSet, SeedScope sampleScope) {
+		Map<Integer, TiedGroup> groupByPriority = new LinkedHashMap<>();
 		Map<ScopeSelector, TiedGroup> groupBySelector = new IdentityHashMap<>();
-		for (Map.Entry<Integer, List<ScopeSelector>> samePriority : selectorsByPriority.entrySet()) {
-			List<ScopeSelector> selectors = samePriority.getValue();
-			if (selectors.size() < 2) {
+		for (Scope scope : scopeSet.getDefinedScopes()) {
+			if (!scopeSet.isTied(scope)) {
 				continue;
 			}
-			TiedGroup group = new TiedGroup(samePriority.getKey(), selectors);
-			for (ScopeSelector selector : selectors) {
-				groupBySelector.put(selector, group);
-			}
+			TiedGroup group = groupByPriority.computeIfAbsent(scope.getPriority(), TiedGroup::new);
+			group.scopes.add(new TiedScope(scope.getSelector(), scopeSet.getWeight(scope)));
+			groupBySelector.put(scope.getSelector(), group);
 		}
 		if (groupBySelector.isEmpty()) {
 			return NONE;
@@ -117,27 +111,57 @@ public final class TiedScopeResolver {
 	}
 
 	private @Nullable ScopeSelector pick(TiedGroup group, int depth, ScopeChain chain) {
-		List<ScopeSelector> selecting = new ArrayList<>(group.selectors.size());
-		for (ScopeSelector tied : group.selectors) {
-			if (chain.selects(tied, depth)) {
+		List<TiedScope> selecting = new ArrayList<>(group.scopes.size());
+		for (TiedScope tied : group.scopes) {
+			if (chain.selects(tied.selector, depth)) {
 				selecting.add(tied);
 			}
 		}
 		if (selecting.size() < 2) {
-			return selecting.isEmpty() ? null : selecting.get(0);
+			return selecting.isEmpty() ? null : selecting.get(0).selector;
 		}
 		SeedScope tiedScope = SeedPurpose.TIED_SCOPE.scopeIn(chain.seedScopeAt(sampleScope, depth));
 		Random random = tiedScope.randomFor(group.priority);
-		return selecting.get(random.nextInt(selecting.size()));
+		int[] weights = new int[selecting.size()];
+		for (int i = 0; i < weights.length; i++) {
+			weights[i] = selecting.get(i).weight;
+		}
+		return selecting.get(indexByWeight(weights, random)).selector;
+	}
+
+	static int indexByWeight(int[] weights, Random random) {
+		long totalWeight = 0;
+		for (int weight : weights) {
+			totalWeight += weight;
+		}
+		long point = totalWeight <= Integer.MAX_VALUE
+			? random.nextInt((int)totalWeight)
+			: Math.floorMod(random.nextLong(), totalWeight);
+		for (int i = 0; i < weights.length; i++) {
+			point -= weights[i];
+			if (point < 0) {
+				return i;
+			}
+		}
+		return weights.length - 1;
 	}
 
 	private static final class TiedGroup {
 		private final int priority;
-		private final List<ScopeSelector> selectors;
+		private final List<TiedScope> scopes = new ArrayList<>();
 
-		private TiedGroup(int priority, List<ScopeSelector> selectors) {
+		private TiedGroup(int priority) {
 			this.priority = priority;
-			this.selectors = selectors;
+		}
+	}
+
+	private static final class TiedScope {
+		private final ScopeSelector selector;
+		private final int weight;
+
+		private TiedScope(ScopeSelector selector, int weight) {
+			this.selector = selector;
+			this.weight = weight;
 		}
 	}
 }

@@ -426,16 +426,19 @@ public final class FixtureMonkeyBuilder {
 	 * Registers an ArbitraryBuilder by name with a specified priority and weight.
 	 * <p>
 	 * ArbitraryBuilders registered by name for the same type are alternatives. A sample applies the ones its builder
-	 * selects with {@code ExperimentalArbitraryBuilder#selectName}. When it selects none of them, one of those with
-	 * the lowest priority number is chosen for each sample, with a chance of its weight over the sum of their weights,
-	 * and it applies like a builder registered by {@link #register(Class, Function, int)}.
+	 * selects with {@code ExperimentalArbitraryBuilder#selectName}. When it selects none of them, the ones with the
+	 * lowest priority number apply like ArbitraryBuilders registered by {@link #register(Class, Function, int)}: at
+	 * each node where ArbitraryBuilders of the same priority apply, one of them is picked for that node, each with a
+	 * chance of its weight over the sum of their weights. An ArbitraryBuilder registered without a name weighs
+	 * {@link NamedMatcher#DEFAULT_WEIGHT}.
 	 *
 	 * @param registeredName             the name to select the ArbitraryBuilder with, unique across registrations
 	 * @param type                       the type the ArbitraryBuilder is registered for, including its subtypes
 	 * @param registeredArbitraryBuilder the function creating the ArbitraryBuilder to be registered
 	 * @param priority                   the priority of the ArbitraryBuilder; higher values indicate lower priority
-	 * @param weight                     how likely the ArbitraryBuilder is chosen among its alternatives, a positive
-	 *                                   number; {@link NamedMatcher#DEFAULT_WEIGHT} by default
+	 * @param weight                     how likely the ArbitraryBuilder is picked at a node among the ones of the
+	 *                                   same priority, a positive number; {@link NamedMatcher#DEFAULT_WEIGHT} by
+	 *                                   default
 	 * @return the current instance of FixtureMonkeyBuilder for method chaining
 	 * @throws IllegalArgumentException when the weight is not positive, or from {@link #build()} when the name is
 	 *                                  registered more than once

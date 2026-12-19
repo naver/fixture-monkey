@@ -198,23 +198,17 @@ public final class AssemblyPlanner implements LeafTypeRegistry {
 
 	/**
 	 * Returns the defined scopes that apply to one sample: the ones without a name, and of the named ones with the
-	 * same selector, the ones the sampled builder selected or one chosen from the sample's seed.
+	 * same selector, the ones the sampled builder selected, or when it selected none of them, the ones with the lowest
+	 * priority number, of which one is picked at each node they select by {@link TiedScopeResolver}.
 	 *
 	 * @param definedScopes the defined scopes that may apply to the sample, in declared order
 	 * @param selectedNames the names the sampled builder selected, the one selected last at the end
-	 * @param weightsByName the weight each name is registered with
-	 * @param sampleScope   the seed scope of the sample
 	 * @return the defined scopes that apply, in declared order
 	 */
-	public List<Scope> resolveDefinedScopes(
-		List<Scope> definedScopes,
-		List<String> selectedNames,
-		Map<String, Integer> weightsByName,
-		SeedScope sampleScope
-	) {
+	public List<Scope> resolveDefinedScopes(List<Scope> definedScopes, List<String> selectedNames) {
 		for (Scope scope : definedScopes) {
 			if (scope.getName() != null) {
-				return namedScopeResolver.resolve(definedScopes, selectedNames, weightsByName, sampleScope);
+				return namedScopeResolver.resolve(definedScopes, selectedNames);
 			}
 		}
 		return definedScopes;
@@ -275,7 +269,7 @@ public final class AssemblyPlanner implements LeafTypeRegistry {
 			ManipulatorAnalyzer.analyze(scopeSet.getDefinedScopes());
 		List<Map.Entry<AnalyzedScope, Map<PathExpression, ArbitraryContainerInfo>>> definedScopeContainerSizes =
 			pathResolverContextFactory.resolveContainerSizes(analyzedDefinedScopes);
-		TiedScopeResolver tiedScopeResolver = TiedScopeResolver.of(scopeSet.getDefinedScopes(), sampleScope);
+		TiedScopeResolver tiedScopeResolver = TiedScopeResolver.of(scopeSet, sampleScope);
 
 		Map<Class<?>, InstantiatorProcessResult> instantiators = scopeSet.getGlobalInstantiators();
 

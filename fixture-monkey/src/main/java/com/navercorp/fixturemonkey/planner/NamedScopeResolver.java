@@ -24,39 +24,30 @@ import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Random;
 import java.util.Set;
 
-import com.navercorp.fixturemonkey.api.matcher.NamedMatcher;
 import com.navercorp.fixturemonkey.customizer.Scope;
 import com.navercorp.fixturemonkey.customizer.ScopeSelector;
-import com.navercorp.fixturemonkey.seed.SeedPurpose;
-import com.navercorp.objectfarm.api.node.SeedScope;
 
 final class NamedScopeResolver {
 	private final Map<List<Scope>, List<List<Scope>>> alternativesByDefinedScopes =
 		Collections.synchronizedMap(new IdentityHashMap<>());
 
-	List<Scope> resolve(
-		List<Scope> definedScopes,
-		List<String> selectedNames,
-		Map<String, Integer> weightsByName,
-		SeedScope sampleScope
-	) {
+	List<Scope> resolve(List<Scope> definedScopes, List<String> selectedNames) {
 		List<List<Scope>> alternativesBySelector =
 			alternativesByDefinedScopes.computeIfAbsent(definedScopes, NamedScopeResolver::alternativesOf);
 
-		Set<Scope> chosen = Collections.newSetFromMap(new IdentityHashMap<>());
+		Set<Scope> competing = Collections.newSetFromMap(new IdentityHashMap<>());
 		for (List<Scope> alternatives : alternativesBySelector) {
 			if (!anySelected(alternatives, selectedNames)) {
-				chosen.add(choose(alternatives, weightsByName, sampleScope));
+				competing.addAll(lowestPriorityNumberAmong(alternatives));
 			}
 		}
 
 		List<Scope> resolved = new ArrayList<>(definedScopes.size());
 		for (Scope scope : definedScopes) {
 			String name = scope.getName();
-			if (name == null || chosen.contains(scope) || selectedNames.contains(name)) {
+			if (name == null || competing.contains(scope) || selectedNames.contains(name)) {
 				resolved.add(scope);
 			}
 		}
@@ -83,44 +74,17 @@ final class NamedScopeResolver {
 		return false;
 	}
 
-	private static Scope choose(List<Scope> alternatives, Map<String, Integer> weightsByName, SeedScope sampleScope) {
+	private static List<Scope> lowestPriorityNumberAmong(List<Scope> alternatives) {
 		int lowestPriority = Integer.MAX_VALUE;
 		for (Scope alternative : alternatives) {
 			lowestPriority = Math.min(lowestPriority, alternative.getPriority());
 		}
-		List<Scope> candidates = new ArrayList<>(alternatives.size());
+		List<Scope> lowest = new ArrayList<>(alternatives.size());
 		for (Scope alternative : alternatives) {
 			if (alternative.getPriority() == lowestPriority) {
-				candidates.add(alternative);
+				lowest.add(alternative);
 			}
 		}
-		if (candidates.size() == 1) {
-			return candidates.get(0);
-		}
-		int selectorHash = candidates.get(0).getSelector().toExpression().hashCode();
-		Random random = SeedPurpose.NAMED_SCOPE.scopeIn(sampleScope).randomFor(selectorHash);
-		return pickByWeight(candidates, weightsByName, random);
-	}
-
-	static Scope pickByWeight(List<Scope> candidates, Map<String, Integer> weightsByName, Random random) {
-		long totalWeight = 0;
-		for (Scope candidate : candidates) {
-			totalWeight += weightOf(candidate, weightsByName);
-		}
-		long point = Math.floorMod(random.nextLong(), totalWeight);
-		for (Scope candidate : candidates) {
-			point -= weightOf(candidate, weightsByName);
-			if (point < 0) {
-				return candidate;
-			}
-		}
-		return candidates.get(candidates.size() - 1);
-	}
-
-	private static int weightOf(Scope candidate, Map<String, Integer> weightsByName) {
-		String name = candidate.getName();
-		return name != null
-			? weightsByName.getOrDefault(name, NamedMatcher.DEFAULT_WEIGHT)
-			: NamedMatcher.DEFAULT_WEIGHT;
+		return lowest;
 	}
 }

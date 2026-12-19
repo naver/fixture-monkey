@@ -32,8 +32,9 @@ import com.navercorp.fixturemonkey.api.property.Property;
  * registers for the same type are alternatives; otherwise, builders are alternatives when their wrapped matchers are
  * type matchers of the same kind for the same type, or are equal.
  * <p>
- * The weight is how likely the builder is chosen among the alternatives a sample chooses from: the chance is its
- * weight over the sum of their weights.
+ * The weight is how likely the builder is picked at a node among the registered builders of the same priority that
+ * apply there and are not selected by name: the chance is its weight over the sum of their weights, a builder
+ * registered without a name weighing {@link #DEFAULT_WEIGHT}.
  */
 @API(since = "1.1.15", status = EXPERIMENTAL)
 public final class NamedMatcher implements Matcher {
@@ -53,7 +54,7 @@ public final class NamedMatcher implements Matcher {
 	 *
 	 * @param matcher        the matcher this one matches with
 	 * @param registeredName the name the builder is registered with
-	 * @param weight         how likely the builder is chosen among its alternatives, a positive number
+	 * @param weight         how likely the builder is picked at a node it ties at, a positive number
 	 * @throws IllegalArgumentException when the weight is not positive
 	 */
 	@API(since = "1.2.6", status = EXPERIMENTAL)
@@ -95,7 +96,7 @@ public final class NamedMatcher implements Matcher {
 	}
 
 	/**
-	 * Returns how likely the builder is chosen among its alternatives.
+	 * Returns how likely the builder is picked at a node it ties at.
 	 */
 	@API(since = "1.2.6", status = EXPERIMENTAL)
 	public int getWeight() {
