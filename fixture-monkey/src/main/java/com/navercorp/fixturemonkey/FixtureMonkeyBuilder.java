@@ -56,6 +56,7 @@ import com.navercorp.fixturemonkey.api.property.PropertyNameResolver;
 import com.navercorp.fixturemonkey.api.random.SeedClaim;
 import com.navercorp.fixturemonkey.api.type.Types;
 import com.navercorp.fixturemonkey.api.validator.ArbitraryValidator;
+import com.navercorp.fixturemonkey.assembly.SizedStringConstraintGenerator;
 import com.navercorp.fixturemonkey.buildergroup.ArbitraryBuilderCandidate;
 import com.navercorp.fixturemonkey.buildergroup.ArbitraryBuilderGroup;
 import com.navercorp.fixturemonkey.customizer.MonkeyDirectiveFactory;
@@ -642,6 +643,8 @@ public final class FixtureMonkeyBuilder {
 		for (MatcherOperator<PropertyNameResolver> propertyNameResolver : propertyNameResolvers) {
 			fixtureMonkeyOptionsBuilder.insertFirstPropertyNameResolver(propertyNameResolver);
 		}
+
+		fixtureMonkeyOptionsBuilder.insertFirstJavaConstraintGeneratorCustomizer(SizedStringConstraintGenerator::wrap);
 
 		FixtureMonkeyOptions fixtureMonkeyOptions = fixtureMonkeyOptionsBuilder.build();
 		MonkeyDirectiveFactory monkeyManipulatorFactory = new MonkeyDirectiveFactory(

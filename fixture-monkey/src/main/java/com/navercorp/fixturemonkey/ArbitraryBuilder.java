@@ -300,6 +300,7 @@ public interface ArbitraryBuilder<T> {
 
 	/**
 	 * Set the {@code size} of one or more container properties referenced by expression.
+	 * A {@link String} property is sized by its length.
 	 *
 	 * @param expression expression similar to Java syntax, including {@code .}, {@code []}
 	 *                   common expression including {@code *} referencing properties.
@@ -311,6 +312,7 @@ public interface ArbitraryBuilder<T> {
 
 	/**
 	 * Set the {@code size} of one or more container properties referenced by expression.
+	 * A {@link String} property is sized by its length.
 	 *
 	 * @param propertySelector it selects one or more properties.
 	 * @param size             of the container to generate
@@ -321,6 +323,7 @@ public interface ArbitraryBuilder<T> {
 
 	/**
 	 * Set the size of one or more container properties referenced by expression.
+	 * A {@link String} property is sized by its length.
 	 * {@code minSize} should be less than or equal to {@code maxSize}.
 	 *
 	 * @param expression expression similar to Java syntax, including {@code .}, {@code []}
@@ -334,6 +337,7 @@ public interface ArbitraryBuilder<T> {
 
 	/**
 	 * Set the size of one or more container properties referenced by expression.
+	 * A {@link String} property is sized by its length.
 	 * {@code minSize} should be less than or equal to {@code maxSize}.
 	 *
 	 * @param propertySelector it selects one or more properties.
@@ -346,6 +350,7 @@ public interface ArbitraryBuilder<T> {
 
 	/**
 	 * Set the size of one or more container properties referenced by expression.
+	 * A {@link String} property is sized by its length.
 	 * The size of container properties would be between {@code minSize} and
 	 * {@code minSize} + {@link Constants#DEFAULT_ELEMENT_MAX_SIZE}
 	 * <p>
@@ -364,6 +369,7 @@ public interface ArbitraryBuilder<T> {
 
 	/**
 	 * Set the size of one or more container properties referenced by expression.
+	 * A {@link String} property is sized by its length.
 	 * The size of container properties would be between {@code minSize} and
 	 * {@code minSize} + {@link Constants#DEFAULT_ELEMENT_MAX_SIZE}
 	 * <p>
@@ -382,6 +388,7 @@ public interface ArbitraryBuilder<T> {
 
 	/**
 	 * Set the size of one or more container properties referenced by expression.
+	 * A {@link String} property is sized by its length.
 	 * The size of container properties would be between
 	 * max(0, {@code maxSize} - {@link Constants#DEFAULT_ELEMENT_MAX_SIZE})
 	 * and {@code maxSize}
@@ -402,6 +409,7 @@ public interface ArbitraryBuilder<T> {
 
 	/**
 	 * Set the size of one or more container properties referenced by expression.
+	 * A {@link String} property is sized by its length.
 	 * The size of container properties would be between
 	 * max(0, {@code maxSize} - {@link Constants#DEFAULT_ELEMENT_MAX_SIZE}) and {@code maxSize}
 	 * <p>
