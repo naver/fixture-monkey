@@ -37,6 +37,7 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.List;
 import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
@@ -253,6 +254,13 @@ class JakartaValidationFixtureMonkeyTest {
 		then(actual.getEmail()).containsOnlyOnce("@");
 		Pattern controlCharacters = Pattern.compile("[\u0000-\u001f\u007f]");
 		then(actual.getStr()).doesNotMatch(controlCharacters);
+	}
+
+	@Test
+	void sampleStringAnnotatedBySizeWithoutMax() {
+		List<StringIntrospectorSpec> actual = SUT.giveMe(StringIntrospectorSpec.class, 100);
+
+		then(actual).allSatisfy(it -> then(it.getMinSize()).hasSizeBetween(5, 255));
 	}
 
 	@Test
