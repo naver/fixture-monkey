@@ -85,7 +85,10 @@ public final class JavaxValidationConstraintGenerator implements JavaConstraintG
 				min = BigInteger.valueOf(minValue);
 			}
 
-			max = BigInteger.valueOf(size.map(Size::max).get());
+			int maxValue = size.map(Size::max).get();
+			if (maxValue != Integer.MAX_VALUE) {
+				max = BigInteger.valueOf(maxValue);
+			}
 		}
 
 		Optional<Digits> digitsAnnotation = context.findAnnotation(Digits.class);
