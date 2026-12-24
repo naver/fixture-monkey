@@ -42,6 +42,9 @@ public class StringIntrospectorSpec {
 	@Size(min = 5, max = 10)
 	private String size;
 
+	@Size(min = 5)
+	private String minSize;
+
 	@Digits(integer = 10, fraction = 0)
 	private String digits;
 
