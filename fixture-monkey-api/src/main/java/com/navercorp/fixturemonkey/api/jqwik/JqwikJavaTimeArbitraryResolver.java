@@ -162,10 +162,10 @@ public final class JqwikJavaTimeArbitraryResolver implements JavaTimeArbitraryRe
 		LocalDateTime max = constraint.getMax();
 
 		if (min != null) {
-			localDateArbitrary = localDateArbitrary.atTheEarliest(min.toLocalDate());
+			localDateArbitrary = localDateArbitrary.atTheEarliest(min.plusDays(1).toLocalDate());
 		}
 		if (max != null) {
-			localDateArbitrary = localDateArbitrary.atTheLatest(max.toLocalDate());
+			localDateArbitrary = localDateArbitrary.atTheLatest(max.minusDays(1).toLocalDate());
 		}
 
 		return localDateArbitrary;
@@ -256,10 +256,16 @@ public final class JqwikJavaTimeArbitraryResolver implements JavaTimeArbitraryRe
 		LocalDateTime max = constraint.getMax();
 
 		if (min != null) {
-			monthDayArbitrary = monthDayArbitrary.atTheEarliest(MonthDay.of(min.getMonth(), min.getDayOfMonth()));
+			LocalDateTime nextDay = min.plusDays(1);
+			monthDayArbitrary = monthDayArbitrary.atTheEarliest(
+				MonthDay.from(nextDay.getYear() == min.getYear() ? nextDay : min)
+			);
 		}
 		if (max != null) {
-			monthDayArbitrary = monthDayArbitrary.atTheLatest(MonthDay.of(max.getMonth(), max.getDayOfMonth()));
+			LocalDateTime previousDay = max.minusDays(1);
+			monthDayArbitrary = monthDayArbitrary.atTheLatest(
+				MonthDay.from(previousDay.getYear() == max.getYear() ? previousDay : max)
+			);
 		}
 
 		return monthDayArbitrary;
